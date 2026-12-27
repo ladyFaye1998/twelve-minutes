@@ -98,7 +98,8 @@ export class Draw {
     gl.uniform3f(u.uFilm, light.grain || 0, light.lift || 0, Math.random() * 97 | 0)
     for (const a of list) {
       const who = this.people.get(a.id); if (!who) continue
-      gl.depthMask(!clear); gl.uniformMatrix4fv(u.uModel, false, a.root); const deep = g && (a.id === 'prop:chambers' || !a.id.startsWith('prop:') && (a.root[12] - m[12]) * m[8] + (a.root[14] - m[14]) * m[10] < -1.25); gl.uniform4f(u.uGate, m?.[12] || 0, m?.[13] || 0, m?.[14] || 0, deep ? g.high : 0); const inside = a.id.startsWith('prop:fridge'); gl.uniform4f(u.uLamp, ...(inside ? [0, 0, 0, 0] : this.lamp)); gl.uniform1i(u.uUseDepth, inside ? 0 : this.far);          // the phone still measures the shut door in front of it
+      gl.depthMask(!clear); gl.uniformMatrix4fv(u.uModel, false, a.root); const dx = g && a.root[12] - m[12], dz = g && a.root[14] - m[14], back = g && dx * m[8] + dz * m[10], deep = g && (a.id === 'prop:chambers' || !a.id.startsWith('prop:') && (back < -1.25 || back < -.2 && Math.abs(dx * m[0] + dz * m[2]) > g.wide / 2 + .1));          // beyond the wall beside the doorway is the chambers, not the stairs
+      gl.uniform4f(u.uGate, m?.[12] || 0, m?.[13] || 0, m?.[14] || 0, deep ? g.high : 0); const inside = a.id.startsWith('prop:fridge'); gl.uniform4f(u.uLamp, ...(inside ? [0, 0, 0, 0] : this.lamp)); gl.uniform1i(u.uUseDepth, inside ? 0 : this.far);          // the phone still measures the shut door in front of it
       let skin = -2
       for (const p of who.parts) if (p.clear === clear) {
         if (p.skin < 0) { this.bones(a.world[p.node]); skin = -1 } else if (skin !== p.skin) { this.bones(a.palettes[p.skin]); skin = p.skin }

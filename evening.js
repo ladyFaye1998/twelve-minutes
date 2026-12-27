@@ -1,4 +1,4 @@
-import { WebEvening, WebProp, learnToMove, learnToAct, learnToSpeak, chime, chimeRate } from './core/core.mjs'
+import { WebEvening, WebProp, learnToMove, learnToAct, learnToSpeak, script, chime, chimeRate } from './core/core.mjs'
 import { Draw } from './draw.js'
 import { RoomLight } from './light.js'
 import { Chat } from './chat.js'
@@ -56,7 +56,7 @@ function keep(t) {
 }
 async function awake() { try { if (!document.hidden) awake.lock = await navigator.wakeLock?.request('screen') } catch (e) { facts.awake = String(e) } }
 document.addEventListener('visibilitychange', () => { if (game && !document.hidden) awake() })
-const enter = mode => { facts.mode = mode; const seed = +new URLSearchParams(location.search).get('seed') || 1 + Math.floor(Math.random() * 1e6); game = new WebEvening(mode, seed, asked || kept?.chapter || null); awake(); $('start').hidden = true; $('hud').hidden = false; gather()
+const enter = mode => { facts.mode = mode; $('confess').className = mode === 'NONE' ? '' : 'word'; const seed = +new URLSearchParams(location.search).get('seed') || 1 + Math.floor(Math.random() * 1e6); game = new WebEvening(mode, seed, asked || kept?.chapter || null); awake(); $('start').hidden = true; $('hud').hidden = false; gather()
   text('agents.json').then(JSON.parse).then(a => { chat = new Chat({ sound, game, facts, ...a }); if (kept) { chat.guests = kept.guests || []; chat.log = kept.log || [] } return chat.listen() }).catch(e => facts.errors.push('talk ' + e)) }          // without the agents there are only the recorded lines
 function furnish(t) {
   for (const p of t.props) { const g = props.get(p.name); if (!g) continue; let world = g.world
@@ -78,7 +78,7 @@ async function room(phone) {
     if (!eyesBusy && f.now - lastLook > 90) { const p = f.picture(); if (p) { lastLook = f.now; eyesBusy = true; daylight.look(p, f.camera); game.walls(p.planes); eyes.postMessage({ ...p, now: f.now, camera: f.camera, ok: true, task: t.task }, [p.rgba.buffer]) } }
     if (t.paper && f.now - (room.paper || 0) > 350) { const p = f.paper(); if (p) { const j = draw.leaf.photograph(p, f, t.paper); if (j) { room.paper = f.now; facts.leaf = j; game.photographed(j.handle, j.from, j.to) } } }
     if (t.ajar?.bang) slam(); if (t.ajar && !room.ajar) clink(.5); room.ajar = !!t.ajar
-    facts.actors = t.actors.length; furnish(t); const l = daylight.light; draw.frame(t, { ...f, light: f.light ? { ...f.light, grain: l?.grain, lift: l?.lift } : l || undefined }); tell(t, f)
+    facts.actors = t.actors.length; furnish(t); const l = daylight.light; draw.frame(t, { ...f, light: f.light ? { ...f.light, grain: l?.grain, lift: l?.lift } : l || undefined }); tell(t, f, true)
   } })
   story = s; enter(s.hasDepth ? 'DEPTH' : 'CAMERA'); watch()
 }
@@ -102,9 +102,16 @@ async function window_() {
   })
 }
 
-function tell(t, f) {
+const WHOSE = new Map((script?.() || []).map(l => [l.id, l.who]))
+function beside(t, f) {
+  const id = sound.says ? WHOSE.get(sound.says.id) : chat?.current?.sounding ? chat.who : null, a = id && t.actors.find(a => a.id === id); let s = 0
+  if (a) { const v = m4(f.view, [a.root[12], a.root[13] + 1.4, a.root[14]]), c = m4(f.proj, v); if (!(c[3] > .05 && Math.abs(c[0] / c[3]) < (beside.shown ? .85 : 1.02))) s = v[0] < 0 ? -1 : 1 }
+  const now = performance.now(); if (s !== beside.was) { beside.was = s; beside.since = now } if (s === 0 || now - beside.since > 350) beside.shown = s; return beside.shown || 0
+}
+function tell(t, f, turns) {
   facts.frames++; facts.task = t.task; facts.minutes = t.minutes; keep(t); supply(asked && t.chapter === 'bell' || kept && t.chapter === 'bell' ? asked || kept.chapter : t.chapter); const h = t.hud
   show('title', h.title); show('hint', h.hint); chat?.frame(t, !!sound.says || !!h.subtitle, mouth.loud); show('subtitle', h.subtitle || chat?.caption); show('notice', (tell.since ||= performance.now()) + 15000 > performance.now() ? h.notice : ''); show('confess', h.confess)
+  if (turns) { const s = beside(t, f), k = s < 0 ? 'left' : s > 0 ? 'right' : ''; if (tell.side !== k) { tell.side = k; $('subtitle').className = k; facts.side = k } }
   $('bar').hidden = !(h.progress > 0); $('bar').firstElementChild.style.width = h.progress * 100 + '%'
   const pts = h.outline.map(p => { const v = m4(f.view, p), c = m4(f.proj, v); return c[3] > .05 ? [(c[0] / c[3] * .5 + .5) * innerWidth, (.5 - c[1] / c[3] * .5) * innerHeight].map(Math.round).join() : null })
   const o = $('outline'); o.setAttribute('points', pts.includes(null) ? '' : pts.join(' ')); o.setAttribute('class', h.sure ? 'sure' : '')
@@ -129,7 +136,7 @@ function knock() {
   sound.ring(c, r)
 }
 const m4 = (m, p) => [0, 1, 2, 3].map(i => m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i] * (p[3] ?? 1))
-$('confess').onclick = () => game?.playerSaysDone(); $('again').onclick = () => location.reload()
+$('confess').onclick = () => { game?.playerSaysDone(); facts.word = (facts.word || 0) + 1 }; $('again').onclick = () => location.reload()
 
 async function say(id, words) {
   facts.said = id; window.speechSynthesis?.cancel(); const done = await sound.say(id).catch(e => { facts.errors.push('voice ' + e); return null })
