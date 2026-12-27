@@ -1,0 +1,3 @@
+import { open, program } from '../files.js'
+const c = await open ? await program('core/core.mjs') : {}
+export const WebGame = c.WebGame, WebEvening = c.WebEvening, WebProp = c.WebProp, WebStage = c.WebStage, script = c.script, footShadow = c.footShadow, WebEyes = c.WebEyes, learnToMove = c.learnToMove, learnToAct = c.learnToAct, learnToSpeak = c.learnToSpeak, chime = c.chime, chimeRate = c.chimeRate

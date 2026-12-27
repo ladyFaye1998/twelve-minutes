@@ -1,0 +1,50 @@
+closed door
+open doorway
+closed cupboard
+open cupboard
+closed fridge
+open fridge
+wall
+window
+picture
+bookshelf
+curtain
+mirror
+television
+sofa
+floor
+person
+table
+apple
+banana
+orange
+bread
+cheese
+salad
+cake
+soup
+pasta
+pizza
+egg
+sausage
+fish
+chocolate
+cookies
+vegetables
+mug
+book
+lamp
+houseplant
+keys
+clock
+shoes
+teapot
+bottle
+laptop
+empty plate
+sweater
+dress
+shirt
+t-shirt
+bathrobe
+pointing hand
