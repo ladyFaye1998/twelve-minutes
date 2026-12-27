@@ -12,9 +12,11 @@ From then on the story happens in your own rooms. Life-size characters walk in, 
 
 | You really do this | The game notices |
 |---|---|
-| Open the front door, a cupboard, the fridge | The camera finds the door, watches it move, and somebody comes out |
+| Open the front door or a cupboard | The camera finds the door, watches it move, and somebody comes out |
+| Hold the phone on your own fridge | A character walks up, takes the handle, and it swings open, light, shelves and all |
 | Bow | The phone dips with you |
 | Show a dish, an outfit, a book | The phone recognises it and the characters have opinions |
+| Step into the picture | Somebody notices and has a word with you |
 | Speak | The character in front of you answers, in character, and remembers your name |
 
 One phone is enough. Play alone or hand it round.
@@ -31,6 +33,7 @@ One phone is enough. Play alone or hand it round.
 - **Story and senses** are one Kotlin Multiplatform core, compiled to JavaScript here: door detection and tracking, gestures, the script, the staging, the acting.
 - **Drawing** is plain WebGL 2, with no engine and no framework.
 - **Acting**: each spoken line is matched, phrase by phrase, to a moment of a real recorded performance, so body, hands and face come from one living person. Lips follow every letter.
+- **Your own furniture**: a phone that measures no distances finds a cupboard by following its edges while your hand moves. The fridge door that swings open is a photograph of yours, taken a moment before.
 - **Recognition** runs on the phone. Camera pictures never leave it.
 - **Conversation**: while you talk to a character, sound from the microphone goes to that character's voice service. The characters are artificial intelligence, recorded lines included, and the calls are set not to be stored.
 - Everything personal to the evening is encrypted with the key in the link.

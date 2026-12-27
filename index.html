@@ -10,7 +10,7 @@
 canvas{position:fixed;inset:0;width:100%;height:100%} #credit,.small{font-size:12px;line-height:1.35;opacity:.7} #credit a,.small a{color:inherit} [hidden]{display:none!important}
 #start{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:28px 24px calc(28px + env(safe-area-inset-bottom));background:radial-gradient(120% 70% at 50% 20%,#4a3420,#1b1424 60%,#14101c)}
 h1{font:600 44px/1.05 Georgia,serif;margin:0} p{margin:0;max-width:34em;color:#e9dfd2} #why{color:#ffd9a0}
-button{font:600 18px system-ui;border:0;border-radius:14px;padding:16px 22px;background:#f2b84b;color:#231500;min-height:52px} button:disabled{opacity:.55}
+button{font:600 18px system-ui;border:0;border-radius:14px;padding:16px 22px;background:#f2b84b;color:#231500;min-height:52px} button:disabled{opacity:.55} button.quiet{background:none;color:#e9dfd2;border:1px solid #fff5}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:2} #hud button{pointer-events:auto}
 #top{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;right:14px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 #top>div{background:#14101ccc;border-radius:12px;padding:8px 14px;max-width:32em} #title{font-weight:600;font-size:19px} #notice{font-size:14px;color:#ffd9a0}
@@ -37,6 +37,7 @@ svg{position:absolute;inset:0;width:100%;height:100%} polygon{fill:none;stroke:#
   <p id="why"></p>
   <p id="ready" class="small" hidden></p>
   <button id="go" disabled>Готовимся…</button>
+  <button id="anew" class="quiet" hidden>Начать вечер сначала</button>
   <p id="credit" hidden>This product includes the XR Engine software developed by Niantic Spatial, Inc. Copyright © 2026 Niantic Spatial, Inc. All rights reserved. Used under the <a href="xr/LICENSE.txt" target="_blank" rel="noopener">XR Engine License Agreement</a>, provided “as is”, without warranties.</p>
   <p class="small">Движения актёров: <a href="https://doi.org/10.5281/zenodo.8127870" target="_blank" rel="noopener">100STYLE</a> (Mason, Starke, Komura), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, с изменениями; <a href="http://mocap.cs.cmu.edu" target="_blank" rel="noopener">CMU Graphics Lab Motion Capture Database</a>, NSF EIA-0196217; <a href="https://pantomatrix.github.io/BEAT/" target="_blank" rel="noopener">BEAT</a> и <a href="https://pantomatrix.github.io/EMAGE/" target="_blank" rel="noopener">BEAT2</a> (Liu и др.), Apache-2.0.</p>
   <p class="small">Герои говорят голосами <a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs</a>: и записанные реплики, и живой разговор создаёт искусственный интеллект. Пока вы говорите с героем, звук с микрофона идёт к нему по сети и не сохраняется.</p>

@@ -14,6 +14,7 @@ export async function start({ gl, overlay, onFrame, onEnd }) {
     const p = view.projectionMatrix, m = view.transform.matrix, live = where(f); gl.viewport(port.x, port.y, port.width, port.height)
     onFrame({ now, xr: f, ok: !pose.emulatedPosition, camera: m, view: view.transform.inverse.matrix, proj: p, eye: [m[12], m[13], m[14]], size: [port.width, port.height], anchors: live, light: light(probe && f.getLightEstimate?.(probe)),
       depth: () => depth(f, view),
+      paper: () => view.camera ? camera.getCameraImage(view.camera) : null,
       picture: () => { const c = view.camera; if (!c) return null; const w = 480, h = Math.round(w * c.height / c.width / 2) * 2, rgba = look.read(camera.getCameraImage(c), w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer); gl.viewport(port.x, port.y, port.width, port.height)
         return { rgba, w, h, k: lens(p, w, h), depth: depth(f, view), planes: planes(f), anchors: live } } })
   })

@@ -1,5 +1,6 @@
 import { WebEvening, WebProp, learnToMove, learnToAct, learnToSpeak, chime, chimeRate } from './core/core.mjs'
 import { Draw } from './draw.js'
+import { RoomLight } from './light.js'
 import { Chat } from './chat.js'
 import { Sound } from './sound.js'
 import { load, open, text, fetchAll } from './files.js'
@@ -11,8 +12,8 @@ const facts = window.facts = { mode: '', people: 0, knows: null, errors: [], fra
 addEventListener('error', e => facts.errors.push(String(e.message))); addEventListener('unhandledrejection', e => facts.errors.push(String(e.reason)))
 
 const sound = new Sound(facts)
-let chat = null, game, draw, eyes, eyesBusy = true, lastLook = 0, news = null
-const PEOPLE = ['ulyana', 'shurik', 'tsar', 'miloslavsky', 'yakin', 'zina', 'bunsha'], PROPS = ['chambers', 'breach', 'beard', 'frost_hat', 'minute', 'stand', 'time_machine', 'sack', 'flask_amber', 'flask_blue', 'flask_green', 'flask_spark'], props = new Map()
+let chat = null, game, draw, eyes, eyesBusy = true, lastLook = 0, news = null; const daylight = new RoomLight()
+const PEOPLE = ['ulyana', 'shurik', 'tsar', 'miloslavsky', 'yakin', 'zina', 'bunsha'], PROPS = ['chambers', 'breach', 'minute', 'stand', 'time_machine', 'sack', 'flask_amber', 'flask_blue', 'flask_green', 'flask_spark', 'fridge_shell', 'fridge_bubbles', 'fridge_fish', 'fridge_salad', 'fridge_pickles', 'fridge_rack', 'fridge_rack2'], props = new Map()
 const moves = Promise.all([load('models/moves.bin').then(learnToMove), text('evening/lines.json').then(learnToSpeak)]).catch(e => facts.errors.push('moves ' + e))
 
 async function prepare() {
@@ -23,7 +24,8 @@ async function prepare() {
   facts.can = ar === android ? 'android' : ar ? 'engine' : 'none'; $('credit').hidden = ar !== iphone
   $('why').textContent = ar ? '' : apple ? 'Этот iPhone или этот браузер не умеет отслеживать комнату. Откройте ссылку в Safari и обновите iOS. Здесь можно посмотреть версию без камеры.'
     : /Android/.test(navigator.userAgent) ? 'Чтобы игра увидела вашу дверь, откройте ссылку в Chrome на телефоне с «Сервисами Google Play для AR». Здесь можно посмотреть версию без камеры.' : 'Игра рассчитана на телефон. Здесь можно посмотреть версию без камеры.'
-  $('go').textContent = ar ? 'Начать' : 'Посмотреть без камеры'; $('go').disabled = false; $('go').onclick = () => begin(ar)
+  $('go').textContent = kept ? 'Продолжить вечер' : ar ? 'Начать' : 'Посмотреть без камеры'; $('go').disabled = false; $('anew').hidden = !kept; $('anew').onclick = () => { kept = null; localStorage.removeItem(KEPT); $('anew').hidden = true; begin(ar) }
+  $('go').onclick = () => begin(ar)
 }
 
 function begin(ar) {
@@ -34,10 +36,28 @@ function begin(ar) {
 function gather() {
   const each = (list, f) => list.forEach(n => f(n).catch(e => facts.errors.push(String(e))))
   each(PEOPLE, async n => { const b = await load(`models/${n}.glb`); await moves; await draw.addPerson(n, game.join(n, b)); facts.people++; sound.ready(n).catch(e => facts.errors.push('voice ' + e)); learnToAct(n, await load(`models/acts/${n}.bin`)); facts.acts = (facts.acts || 0) + 1 })
-  each(PROPS, async n => { const p = new WebProp(await load(`props/${n}.glb`)); await draw.addPerson('prop:' + n, p.look); props.set(n, p); facts.props = props.size })
+  each(PROPS.filter(n => !n.startsWith('fridge')), prop); facts.held = () => [...draw.people.keys()].map(k => k.replace('prop:', ''))
 }
-const enter = mode => { facts.mode = mode; const seed = +new URLSearchParams(location.search).get('seed') || 1 + Math.floor(Math.random() * 1e6); game = new WebEvening(mode, seed); $('start').hidden = true; $('hud').hidden = false; gather()
-  text('agents.json').then(JSON.parse).then(a => { chat = new Chat({ sound, game, facts, ...a }); return chat.listen() }).catch(e => facts.errors.push('talk ' + e)) }          // without the agents there are only the recorded lines
+const prop = async n => { const p = new WebProp(await load(`props/${n}.glb`)); await draw.addPerson('prop:' + n, p.look); props.set(n, p); facts.props = props.size }
+const CHAPTERS = ['bell', 'machine', 'minutes', 'palace', 'outfit', 'feast', 'cupboard', 'film', 'fridge', 'bunsha', 'repair', 'frosts', 'farewell'], LATER = [
+  ['cupboard', at => cold = at < 10 ? Promise.all(PROPS.filter(n => n.startsWith('fridge')).map(prop)) : Promise.resolve()],
+  ['bunsha', async () => { const b = await load('models/frost.glb'); await moves; await draw.addPerson('frost', game.join('frost', b)) }],
+  ['repair', async () => { await cold; for (const n of PROPS) if (n.startsWith('fridge')) { props.delete(n); draw.drop('prop:' + n) } }],
+]
+let cold = null
+function supply(chapter) { const k = CHAPTERS.indexOf(chapter); while (LATER.length && CHAPTERS.indexOf(LATER[0][0]) <= k) { const [name, get] = LATER.shift(); get(k).catch(e => facts.errors.push(name + ' ' + e)) } }
+gl?.canvas.addEventListener('webglcontextlost', () => { if (game && !facts.finished) setTimeout(() => location.reload(), 300) })
+const asked = new URLSearchParams(location.search).get('from'), KEPT = 'evening so far'
+let kept = null; try { kept = asked ? null : JSON.parse(localStorage.getItem(KEPT)); if (kept && !(Date.now() - kept.at < 5 * 36e5)) kept = null } catch {}
+function keep(t) {
+  if (asked || t.finished) { if (!asked && keep.last) { keep.last = ''; localStorage.removeItem(KEPT) } return }
+  if (t.chapter === 'bell') return; const now = t.chapter + (chat?.guests.length || 0); if (keep.last === now) return; keep.last = now
+  try { localStorage.setItem(KEPT, JSON.stringify({ chapter: t.chapter, at: Date.now(), guests: chat?.guests || kept?.guests || [], log: chat?.log || kept?.log || [] })) } catch {}
+}
+async function awake() { try { if (!document.hidden) awake.lock = await navigator.wakeLock?.request('screen') } catch (e) { facts.awake = String(e) } }
+document.addEventListener('visibilitychange', () => { if (game && !document.hidden) awake() })
+const enter = mode => { facts.mode = mode; const seed = +new URLSearchParams(location.search).get('seed') || 1 + Math.floor(Math.random() * 1e6); game = new WebEvening(mode, seed, asked || kept?.chapter || null); awake(); $('start').hidden = true; $('hud').hidden = false; gather()
+  text('agents.json').then(JSON.parse).then(a => { chat = new Chat({ sound, game, facts, ...a }); if (kept) { chat.guests = kept.guests || []; chat.log = kept.log || [] } return chat.listen() }).catch(e => facts.errors.push('talk ' + e)) }          // without the agents there are only the recorded lines
 function furnish(t) {
   for (const p of t.props) { const g = props.get(p.name); if (!g) continue; let world = g.world
     if (p.name === 'time_machine') { world = world.slice(); const turn = (n, axis, a) => { const i = g.part(n); if (i >= 0) world[i] = g.turned(i, axis, a) }, gone = n => { const i = g.part(n); if (i >= 0) world[i] = new Float32Array(16) }
@@ -55,31 +75,35 @@ async function room(phone) {
     mouth(); const got = news; news = null; const t = game.tick(f.now, f.camera, f.anchors, got)
     for (const e of t.effects) if (e.kind === 'anchor') story.anchor(f.xr, e); else if (e.kind === 'drop') story.drop(e.id)
     if (t.useDepth) { const d = f.depth(); if (d) draw.setDepth(d) }
-    if (!eyesBusy && f.now - lastLook > 90) { const p = f.picture(); if (p) { lastLook = f.now; eyesBusy = true; game.walls(p.planes); eyes.postMessage({ ...p, now: f.now, camera: f.camera, ok: true, task: t.task }, [p.rgba.buffer]) } }
-    facts.actors = t.actors.length; furnish(t); draw.frame(t, f); tell(t, f)
+    if (!eyesBusy && f.now - lastLook > 90) { const p = f.picture(); if (p) { lastLook = f.now; eyesBusy = true; daylight.look(p, f.camera); game.walls(p.planes); eyes.postMessage({ ...p, now: f.now, camera: f.camera, ok: true, task: t.task }, [p.rgba.buffer]) } }
+    if (t.paper && f.now - (room.paper || 0) > 350) { const p = f.paper(); if (p) { const j = draw.leaf.photograph(p, f, t.paper); if (j) { room.paper = f.now; facts.leaf = j; game.photographed(j.handle, j.from, j.to) } } }
+    if (t.ajar?.bang) slam(); if (t.ajar && !room.ajar) clink(.5); room.ajar = !!t.ajar
+    facts.actors = t.actors.length; furnish(t); const l = daylight.light; draw.frame(t, { ...f, light: f.light ? { ...f.light, grain: l?.grain, lift: l?.lift } : l || undefined }); tell(t, f)
   } })
   story = s; enter(s.hasDepth ? 'DEPTH' : 'CAMERA'); watch()
 }
 function watch() {
   eyes = new Worker('eyes.js' + location.hash, { type: 'module' }); eyes.onerror = e => facts.errors.push('eyes ' + e.message)
   eyes.onmessage = ({ data }) => { eyesBusy = false; if (data.why) facts.errors.push('eyes ' + data.why); if (data.ready) { facts.knows = data.knows; return }
-    const p = data.news; if (p?.clutter) { game.clutter(p.clutter); facts.clutter = p.clutter.length / 2 } if (p && !(news && (news.event || news.anchorAt) && !p.event && !p.anchorAt)) news = p; if (p) facts.news = p }
+    const p = data.news; if (p?.clutter) { game.clutter(p.clutter); facts.clutter = p.clutter.length / 2 } if (p && !(news && (news.event || news.anchorAt) && !p.event && !p.anchorAt)) news = p; if (p) { facts.news = p; if (p.detail.startsWith('somebody')) facts.somebody = p.detail } }
   eyes.postMessage({ open: true })
 }
 
 async function window_() {
+  await new Promise(k => { const s = document.createElement('script'); s.src = 'flat.js'; s.onload = s.onerror = k; document.head.append(s) }); const paint = window.paintFlat?.(gl), T = Math.tan(33 * Math.PI / 180); let met = false
   enter('NONE')
   requestAnimationFrame(function step(now) {
     requestAnimationFrame(step); const c = gl.canvas, k = Math.min(2, devicePixelRatio), w = Math.round(innerWidth * k), h = Math.round(innerHeight * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h }
     mouth(); const t = game.tick(now, IDENTITY, null, null), y = 1 / Math.tan(33 * Math.PI / 180), n = .05, far = 30
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(.13, .10, .15, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(.13, .10, .15, 1); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    if (paint) { const v = t.fixed.view, shut = !met || /door/.test(t.task || ''); met ||= t.task === 'front-door'; window.phone.angle += ((shut ? 0 : 1.45) - window.phone.angle) * .05; paint({ eye: Array.from(t.fixed.eye), turn: Float32Array.of(v[0], v[4], v[8], v[1], v[5], v[9], v[2], v[6], v[10]), tx: T * w / h, ty: T }, w, h, 1) }
     const f = { view: t.fixed.view, eye: t.fixed.eye, proj: Float32Array.of(y * h / w, 0, 0, 0, 0, y, 0, 0, 0, 0, far / (n - far), -1, 0, 0, n * far / (n - far), 0), size: [w, h] }
     facts.actors = t.actors.length; furnish(t); draw.frame(t, f); tell(t, f)
   })
 }
 
 function tell(t, f) {
-  facts.frames++; facts.task = t.task; facts.minutes = t.minutes; const h = t.hud
+  facts.frames++; facts.task = t.task; facts.minutes = t.minutes; keep(t); supply(asked && t.chapter === 'bell' || kept && t.chapter === 'bell' ? asked || kept.chapter : t.chapter); const h = t.hud
   show('title', h.title); show('hint', h.hint); chat?.frame(t, !!sound.says || !!h.subtitle, mouth.loud); show('subtitle', h.subtitle || chat?.caption); show('notice', (tell.since ||= performance.now()) + 15000 > performance.now() ? h.notice : ''); show('confess', h.confess)
   $('bar').hidden = !(h.progress > 0); $('bar').firstElementChild.style.width = h.progress * 100 + '%'
   const pts = h.outline.map(p => { const v = m4(f.view, p), c = m4(f.proj, v); return c[3] > .05 ? [(c[0] / c[3] * .5 + .5) * innerWidth, (.5 - c[1] / c[3] * .5) * innerHeight].map(Math.round).join() : null })
@@ -89,6 +113,15 @@ function tell(t, f) {
   if (t.finished && !facts.finished) { facts.finished = true; setTimeout(() => { $('end').hidden = false }, 2500) }
   for (const e of t.effects) if (e.kind === 'bell' && t.task === 'last-door') knock(); else if (e.kind === 'bell') sound.ring(begin.bell, chimeRate()); else if (e.kind === 'buzz') navigator.vibrate?.(60); else if (e.kind === 'music') { facts.music = e.id; if (e.id) sound.play(e.id); else sound.fade() }
   for (const id of t.said) say(id, h.subtitle)
+}
+function clink(loud = 1) {
+  const r = sound.at.sampleRate, c = new Float32Array(r * .7 | 0)
+  for (let k = 0; k < 5; k++) { const at = (.02 + .09 * k + .05 * Math.random()) * r | 0, f = 2300 + 1900 * Math.random(), a = loud * .10 * (1 - k * .15); for (let i = 0; i < r * .25 && at + i < c.length; i++) { const x = i / r; c[at + i] += a * Math.exp(-x * 26) * (Math.sin(x * 6.283 * f) + .5 * Math.sin(x * 6.283 * f * 2.63)) } }
+  sound.ring(c, r)
+}
+function slam() {
+  const r = sound.at.sampleRate, c = new Float32Array(r * .5 | 0); for (let i = 0; i < c.length; i++) { const x = i / r; c[i] = Math.exp(-x * 24) * (.8 * Math.sin(x * 6.283 * (78 - 60 * x)) + .3 * Math.sin(x * 6.283 * 171)) + (Math.random() * 2 - 1) * .35 * Math.exp(-x * 120) }
+  sound.ring(c, r); clink()
 }
 function knock() {
   facts.knocked = true; const r = sound.at.sampleRate, c = new Float32Array(r * 1.4 | 0)

@@ -37,13 +37,14 @@ export async function start({ gl, onFrame }) {
     const w = view.width, h = view.height; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     if (!real?.rotation || !real.intrinsics) return onFrame({ now, ok: false })
     const m = matrix(real.position, real.rotation), p = projection(real.intrinsics), eye = [m[12], m[13], m[14]]
+    const paper = () => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, seen); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, under); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); return seen }
     const picture = () => {
-      const pw = 480, ph = Math.round(pw * h / w / 2) * 2; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, seen); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, under); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+      const pw = 480, ph = Math.round(pw * h / w / 2) * 2; paper()
       const rgba = look.read(seen, pw, ph); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h)
       return { rgba, w: pw, h: ph, k: lens(p, pw, ph), depth: null, planes: [{ center: [eye[0], 0, eye[2]], normal: [0, 1, 0], halfX: 3, halfZ: 3, label: 'FLOOR' }], anchors: { ...anchors } }
     }
     if (window.facts?.peek) { const q = picture(), at = y => q.rgba[(y * q.w + (q.w >> 1)) * 4]; facts.look = [at(20), at(q.h - 20)]; facts.peek = false }        // for tests: brightness at the top and at the bottom
-    onFrame({ now, xr: true, ok: real.trackingStatus === 'NORMAL', camera: m, view: inverse(m), proj: p, eye, size: [w, h], anchors: { ...anchors }, depth: () => null, picture })
+    onFrame({ now, xr: true, ok: real.trackingStatus === 'NORMAL', camera: m, view: inverse(m), proj: p, eye, size: [w, h], anchors: { ...anchors }, depth: () => null, picture, paper })
   }
   await ready
   return { hasDepth: false, end: () => XR8.stop(),

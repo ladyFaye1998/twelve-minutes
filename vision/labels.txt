@@ -48,3 +48,18 @@ shirt
 t-shirt
 bathrobe
 pointing hand
+somebody 1
+somebody 2
+somebody 3
+somebody 4
+somebody 5
+nobody 1
+nobody 2
+nobody 3
+nobody 4
+nobody 5
+nobody 6
+nobody 7
+nobody 8
+nobody 9
+nobody 10
