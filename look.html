@@ -21,8 +21,9 @@ nav{padding:12px 16px 16px;display:grid;gap:10px}
 button{flex:none;min-height:44px;padding:8px 16px;border:0;border-radius:22px;font:600 15px/1.2 "Golos Text",system-ui,sans-serif;color:var(--cream);background:#ffffff1f;cursor:pointer}
 button:hover{background:#ffffff33}button[aria-pressed=true]{background:var(--cream);color:var(--ink)}
 button.go{background:var(--pine)}button.go:hover{filter:brightness(1.15)}button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
+#start{white-space:nowrap;position:absolute;inset:auto auto 22px 50%;translate:-50% 0;font-size:20px;padding:14px 28px;border-radius:30px;box-shadow:0 6px 24px #0008}#start[hidden]{display:none}
 </style></head><body>
-<main id="stage"><canvas id="view"></canvas><header><h1 id="name">Live look</h1><p id="note"></p></header><p id="wait">Getting everybody ready…</p><p id="line" lang="ru" hidden></p><button class="go" id="tap" hidden style="position:absolute;inset:40% auto auto 50%;translate:-50% 0;font-size:20px;padding:16px 28px"></button></main>
-<nav><div class="row" id="do"><button class="go" id="speak">Speak</button><button class="go" id="walk">Walk about</button><button class="go" id="move">Next gesture</button><button class="go" id="turn">Look from another side</button></div><div class="row" id="who"></div></nav>
+<main id="stage"><canvas id="view"></canvas><header><h1 id="name">Live look</h1><p id="note"></p></header><p id="wait">Getting everybody ready…</p><p id="line" lang="ru" hidden></p><button class="go" id="tap" hidden style="position:absolute;inset:40% auto auto 50%;translate:-50% 0;font-size:20px;padding:16px 28px"></button><button class="go" id="start" hidden>Watch them all</button></main>
+<nav><div class="row" id="do"><button class="go" id="all">Watch them all</button><button class="go" id="speak">Speak</button><button class="go" id="walk">Walk about</button><button class="go" id="move">Next gesture</button><button class="go" id="turn">Look from another side</button></div><div class="row" id="who"></div></nav>
 <script src="./ready.js"></script><script src="./flat.js"></script><script type="module" src="./look.js"></script>
 </body></html>

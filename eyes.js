@@ -6,10 +6,10 @@ function embed(pixels) { input.set(pixels); Atomics.store(flag, 0, 0); net.postM
 const answer = async ({ data }) => {
   if (data.open) {
     try {
-      const [labels, vectors, model] = await Promise.all([get('vision/labels.txt', 'text'), get('vision/vocab.bin', 'arrayBuffer'), get('vision/vision.onnx', 'arrayBuffer')])
+      const [labels, vectors] = await Promise.all([get('vision/labels.txt', 'text'), get('vision/vocab.bin', 'arrayBuffer')])
       flag = new Int32Array(new SharedArrayBuffer(4)); input = new Float32Array(new SharedArrayBuffer(3 * 224 * 224 * 4)); output = new Float32Array(new SharedArrayBuffer(vectors.byteLength / labels.trim().split('\n').length))
       net = new Worker(new URL('./net.js', import.meta.url), { type: 'module' })
-      const r = await new Promise(ok => { net.onmessage = e => ok(e.data); net.onerror = e => ok({ ready: false, why: e.message }); net.postMessage({ open: { model, flag, input, output } }) })
+      const r = await new Promise(ok => { net.onmessage = e => ok(e.data); net.onerror = e => ok({ ready: false, why: e.message }); net.postMessage({ open: { flag, input, output } }) })
       if (!r.ready) throw new Error(r.why)
       eyes = new WebEyes(labels, new Int8Array(vectors), embed); postMessage({ ready: true, knows: true })
     } catch (e) { eyes = new WebEyes(null, null, null); postMessage({ ready: true, knows: false, why: String(e) }) }

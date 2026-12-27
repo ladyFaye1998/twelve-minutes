@@ -17,7 +17,7 @@ export const PLAIN = { dir: [.38, .80, .46], sun: [.90, .88, .85], sh: Float32Ar
 const few = t => { const at = []; for (let i = 0; i < t.length; i++) if (t[i]) at.push(i); return { at: Uint32Array.from(at), by: Float32Array.from(at, i => t[i]) } }
 export class Draw {
   constructor(gl) {
-    this.gl = gl; this.meshes = new Map(); this.people = new Map()
+    this.gl = gl; this.meshes = new Map(); this.people = new Map(); this.astc = gl.getExtension('WEBGL_compressed_texture_astc')
     this.scene = this.link(SCENE_VS, SCENE_FS); this.actor = this.link(ACTOR_VS, ACTOR_FS)
     this.fall = this.link(FALL_VS, FALL_FS); this.soft = this.link(FLAT_VS, SOFT_FS); this.lay = this.link(LAY_VS, LAY_FS); this.none = gl.createVertexArray(); this.leaf = new Leaf(gl, (v, f) => this.link(v, f))
     this.pads = [0, 1].map(() => { const t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, SHADE, SHADE); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
@@ -43,13 +43,13 @@ export class Draw {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, d.w, d.h, 0, gl.RG, gl.UNSIGNED_BYTE, b); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); this.haveDepth = true
   }
 
-  addPerson(id, m) { const turn = (this.queue || Promise.resolve()).then(() => this.unpack(id, m)); this.queue = turn.catch(() => {}); return turn }
+  addPerson(id, m, packed = null) { const turn = (this.queue || Promise.resolve()).then(() => this.unpack(id, m, packed)); this.queue = turn.catch(() => {}); return turn }
   drop(id) {
     const gl = this.gl, who = this.people.get(id); if (!who) return; this.people.delete(id); who.textures.forEach(t => gl.deleteTexture(t)); for (const p of who.parts) { gl.deleteVertexArray(p.vao); p.buffers.forEach(b => gl.deleteBuffer(b)) }
   }
-  async unpack(id, m) {
+  async unpack(id, m, packed) {
     const gl = this.gl
-    const textures = []; for (const i of m.images) { const b = await createImageBitmap(new Blob([i]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); textures.push(t) }
+    const textures = packed ? this.ready(packed) : []; if (!packed) for (const i of m.images) { const b = await createImageBitmap(new Blob([i]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); textures.push(t) }
     const parts = m.parts.map((p, index) => {
       const vao = gl.createVertexArray(), buffers = [gl.createBuffer(), gl.createBuffer()]; gl.bindVertexArray(vao)
       gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0]); gl.bufferData(gl.ARRAY_BUFFER, p.vertices, gl.STATIC_DRAW)
@@ -60,6 +60,16 @@ export class Draw {
       return { ...p, shapes: p.shapes.map(few), vertices: null, index, vao, buffers, face, moved, last: new Float32Array(p.shapes.length), count: p.indices.length, indices: null }
     })
     this.people.set(id, { textures, parts })
+  }
+
+  ready(t) {
+    const gl = this.gl, v = new DataView(t.buffer, t.byteOffset, t.byteLength); if (v.getUint32(0, true) !== 0x31585442) throw new Error('damaged pictures'); const n = v.getUint32(4, true), num = k => v.getUint32(8 + k * 4, true), pics = Array.from({ length: n }, (_, k) => [0, 1, 2, 3].map(i => num(k * 4 + i)))
+    let s = n * 4, at = 8 + (s + pics.reduce((a, p) => a + p[3], 0)) * 4
+    return pics.map(([w, h, block, levels]) => {
+      const x = gl.createTexture(), kind = block === 4 ? this.astc.COMPRESSED_RGBA_ASTC_4x4_KHR : this.astc.COMPRESSED_RGBA_ASTC_5x5_KHR; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, x); gl.texStorage2D(gl.TEXTURE_2D, levels, kind, w, h)
+      for (let l = 0; l < levels; l++) { const size = num(s++); gl.compressedTexSubImage2D(gl.TEXTURE_2D, l, 0, 0, Math.max(1, w >> l), Math.max(1, h >> l), kind, new Uint8Array(t.buffer, t.byteOffset + at, size)); at += size }
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return x
+    })
   }
 
   frame(s, { view, proj, eye, size, light = PLAIN }) {

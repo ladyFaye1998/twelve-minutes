@@ -13,15 +13,16 @@ export function load(name) {
   })())
   return got.get(name)
 }
+export const once = async name => { try { return await load(name) } finally { got.delete(name) } }
 export const text = async name => new TextDecoder().decode(await load(name))
 export async function program(name) {
   const here = new URL(name, import.meta.url), t = (await text(name)).replace(/(from\s*|import\s*)'(\.[^']+)'/g, (_, a, at) => `${a}'${new URL(at, here)}'`)
   return import(URL.createObjectURL(new Blob([t], { type: 'text/javascript' })))
 }
 export const has = async name => { await open; return index ? name in index : fetch(name, { method: 'HEAD' }).then(r => r.ok, () => false) }
-export async function fetchAll(told, more = []) {
+export async function fetchAll(told, more = [], wanted = () => true) {
   await open; if (!index || !navigator.serviceWorker?.controller) return false
-  const all = [...Object.values(index).map(n => 'locked/' + n), ...more]; let done = 0; navigator.serviceWorker.controller.postMessage({ keep: Object.values(index) })
+  const all = [...Object.entries(index).filter(([n]) => wanted(n)).map(([, at]) => 'locked/' + at), ...more]; let done = 0; navigator.serviceWorker.controller.postMessage({ keep: Object.values(index) })
   const one = async at => { for (let go = 0; go < 5; go++) try { const r = await fetch(at); if (!r.ok) throw 0; const q = r.body.getReader(); for (;;) if ((await q.read()).done) break; break } catch { await new Promise(k => setTimeout(k, 1000 * 2 ** go)) } told(++done / all.length) }
   const line = all.slice(); await Promise.all([0, 1, 2].map(async () => { while (line.length) await one(line.shift()) })); return true
 }

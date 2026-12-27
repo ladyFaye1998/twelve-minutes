@@ -3,7 +3,7 @@ import { Draw } from './draw.js'
 import { RoomLight } from './light.js'
 import { Chat } from './chat.js'
 import { Sound } from './sound.js'
-import { load, open, text, fetchAll } from './files.js'
+import { load, once, has, open, text, fetchAll } from './files.js'
 import * as android from './android.js'
 import * as iphone from './iphone.js'
 const $ = id => document.getElementById(id), show = (id, text) => { const e = $(id); if (e.textContent !== (text || '')) e.textContent = text || ''; e.hidden = !text }
@@ -14,11 +14,12 @@ addEventListener('error', e => facts.errors.push(String(e.message))); addEventLi
 const sound = new Sound(facts)
 let chat = null, game, draw, eyes, eyesBusy = true, lastLook = 0, news = null; const daylight = new RoomLight()
 const PEOPLE = ['ulyana', 'shurik', 'tsar', 'miloslavsky', 'yakin', 'zina', 'bunsha'], PROPS = ['chambers', 'breach', 'minute', 'stand', 'time_machine', 'sack', 'flask_amber', 'flask_blue', 'flask_green', 'flask_spark', 'fridge_shell', 'fridge_bubbles', 'fridge_fish', 'fridge_salad', 'fridge_pickles', 'fridge_rack', 'fridge_rack2'], props = new Map()
-const moves = Promise.all([load('models/moves.bin').then(learnToMove), text('evening/lines.json').then(learnToSpeak)]).catch(e => facts.errors.push('moves ' + e))
+const packs = !!gl?.getExtension('WEBGL_compressed_texture_astc'), pictures = async n => packs && await has(n + '.tex') ? once(n + '.tex').catch(e => { facts.errors.push('pictures ' + e); return null }) : null
+const moves = Promise.all([once('models/moves.bin').then(learnToMove), text('evening/lines.json').then(learnToSpeak)]).catch(e => facts.errors.push('moves ' + e))
 
 async function prepare() {
   if (!await open) { $('why').textContent = 'Ссылка неполная: в ней не хватает кода после знака #. Откройте её целиком, как она была прислана.'; $('go').hidden = true; return }
-  fetchAll(x => { $('ready').hidden = false; $('ready').textContent = x < 1 ? `Загружаю вечер на телефон: ${Math.round(x * 100)}%` : 'Весь вечер уже в телефоне' }, ['vision/labels.txt', 'vision/vocab.bin', 'vision/vision.onnx', 'ort/ort.wasm.min.mjs', 'ort/ort-wasm-simd-threaded.mjs', 'ort/ort-wasm-simd-threaded.wasm']).catch(() => {})
+  fetchAll(x => { $('ready').hidden = false; $('ready').textContent = x < 1 ? `Загружаю вечер на телефон: ${Math.round(x * 100)}%` : 'Весь вечер уже в телефоне' }, ['vision/labels.txt', 'vision/vocab.bin', 'vision/net.onnx', 'vision/net.bin', 'ort/ort.wasm.min.mjs', 'ort/ort-wasm-simd-threaded.mjs', 'ort/ort-wasm-simd-threaded.wasm'], n => packs || !n.endsWith('.tex')).catch(() => {})
   if (!gl) { $('why').textContent = 'Этот браузер не умеет показывать объёмную картинку. Откройте ссылку в свежем Chrome или Safari.'; return }
   const ar = await android.possible() ? android : await iphone.possible() ? iphone : null, apple = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   facts.can = ar === android ? 'android' : ar ? 'engine' : 'none'; $('credit').hidden = ar !== iphone
@@ -35,13 +36,13 @@ function begin(ar) {
 }
 function gather() {
   const each = (list, f) => list.forEach(n => f(n).catch(e => facts.errors.push(String(e))))
-  each(PEOPLE, async n => { const b = await load(`models/${n}.glb`); await moves; await draw.addPerson(n, game.join(n, b)); facts.people++; sound.ready(n).catch(e => facts.errors.push('voice ' + e)); learnToAct(n, await load(`models/acts/${n}.bin`)); facts.acts = (facts.acts || 0) + 1 })
+  each(PEOPLE, async n => { const [b, p] = await Promise.all([once(`models/${n}.glb`), pictures('models/' + n)]); await moves; await draw.addPerson(n, game.join(n, b), p); facts.people++; sound.ready(n).catch(e => facts.errors.push('voice ' + e)); learnToAct(n, await once(`models/acts/${n}.bin`)); facts.acts = (facts.acts || 0) + 1 })
   each(PROPS.filter(n => !n.startsWith('fridge')), prop); facts.held = () => [...draw.people.keys()].map(k => k.replace('prop:', ''))
 }
-const prop = async n => { const p = new WebProp(await load(`props/${n}.glb`)); await draw.addPerson('prop:' + n, p.look); props.set(n, p); facts.props = props.size }
+const prop = async n => { const [b, t] = await Promise.all([once(`props/${n}.glb`), pictures('props/' + n)]), p = new WebProp(b); await draw.addPerson('prop:' + n, p.take(), t); props.set(n, p); facts.props = props.size }
 const CHAPTERS = ['bell', 'machine', 'minutes', 'palace', 'outfit', 'feast', 'cupboard', 'film', 'fridge', 'bunsha', 'repair', 'frosts', 'farewell'], LATER = [
   ['cupboard', at => cold = at < 10 ? Promise.all(PROPS.filter(n => n.startsWith('fridge')).map(prop)) : Promise.resolve()],
-  ['bunsha', async () => { const b = await load('models/frost.glb'); await moves; await draw.addPerson('frost', game.join('frost', b)) }],
+  ['bunsha', async () => { const [b, p] = await Promise.all([once('models/frost.glb'), pictures('models/frost')]); await moves; await draw.addPerson('frost', game.join('frost', b), p) }],
   ['repair', async () => { await cold; for (const n of PROPS) if (n.startsWith('fridge')) { props.delete(n); draw.drop('prop:' + n) } }],
 ]
 let cold = null

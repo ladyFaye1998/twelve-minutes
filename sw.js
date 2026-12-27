@@ -9,4 +9,4 @@ addEventListener('fetch', e => {
     if (!had) return dress(await fresh); return dress(await Promise.race([fresh, new Promise(k => setTimeout(() => k(null), 4000))]).catch(() => null) || had)
   })())
 })
-addEventListener('message', e => { if (e.data?.keep) e.waitUntil(caches.open(KEEP).then(async b => { const now = new Set(e.data.keep); for (const r of await b.keys()) if (/\/locked\/(?!index)/.test(r.url) && !now.has(new URL(r.url).pathname.split('/').pop())) await b.delete(r) })) })
+addEventListener('message', e => { if (e.data?.keep) e.waitUntil(caches.open(KEEP).then(async b => { const now = new Set(e.data.keep); for (const r of await b.keys()) if (/\/vision\/vision\.onnx$/.test(r.url) || /\/locked\/(?!index)/.test(r.url) && !now.has(new URL(r.url).pathname.split('/').pop())) await b.delete(r) })) })

@@ -1,4 +1,4 @@
-import { load, text } from './files.js'
+import { load, once, text } from './files.js'
 const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), db = x => 10 ** (x / 20)
 export class Sound {
   constructor(facts = {}) { this.facts = facts; this.says = null; this.talks = false; this.onTrouble = () => {}
@@ -40,7 +40,7 @@ export class Sound {
   duck(on) { if (!this.songs) return; const r = this.rules || {}, g = this.songs.gain, t = this.at.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(on ? db(r.duckDb ?? -12) : 1, t, ((on ? r.attackMs : r.releaseMs) ?? 200) / 3000) }
   async play(id) {
     const q = (await this.cues).get(id); if (!q || !this.at || this.song?.id === id) return; const turn = this.tune = (this.tune || 0) + 1; let b
-    try { b = await this.at.decodeAudioData((await load('music/' + q.file.replace(/^audio\//, ''))).slice().buffer) } catch (e) { this.facts.music = String(e); return } if (turn !== this.tune) return
+    try { b = await this.at.decodeAudioData((await once('music/' + q.file.replace(/^audio\//, ''))).buffer) } catch (e) { this.facts.music = String(e); return } if (turn !== this.tune) return
     this.fade(); const a = this.at, s = a.createBufferSource(), g = a.createGain(), t = a.currentTime, long = q.maxPlayMs ? q.maxPlayMs / 1000 : 1e9; s.buffer = b; s.loop = !!q.loop; s.connect(g); g.connect(this.songs); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(db(q.gainDb), t + q.fadeInMs / 1000)
     if (!q.loop) { const e = t + Math.min(long, b.duration), f = q.fadeOutMs / 1000; g.gain.setValueAtTime(db(q.gainDb), Math.max(t + q.fadeInMs / 1000, e - f)); g.gain.linearRampToValueAtTime(0, e); s.start(); s.stop(e + .05) } else s.start()
     const song = this.song = { id, s, g, out: q.fadeOutMs / 1000 }; s.onended = () => { if (this.song === song) this.song = null }
