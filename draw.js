@@ -164,7 +164,7 @@ export class Draw {
   bones(m, at = this.actor.at) { const n = m.length / 16, r = new Float32Array(n * 12); if (n > 60) throw new Error('too many bones: ' + n); for (let b = 0; b < n; b++) for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) r[b * 12 + i * 4 + j] = m[b * 16 + j * 4 + i]; this.gl.uniform4fv(at.uBones, r) }
   shape(p, w) {
     if (w.every((v, i) => Math.abs(v - p.last[i]) < .004)) return
-    p.last = w; const d = p.moved; d.fill(0); for (let s = 0; s < w.length; s++) { const k = w[s]; if (k < .004) continue; const { at, by } = p.shapes[s]; for (let i = 0; i < at.length; i++) d[at[i]] += k * by[i] }
+    p.last = w; const d = p.moved; d.fill(0); for (let s = 0; s < w.length; s++) { const k = w[s]; if (Math.abs(k) < .004) continue; const { at, by } = p.shapes[s]; for (let i = 0; i < at.length; i++) d[at[i]] += k * by[i] }
     const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, p.face); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d)
   }
   upload(v) {
