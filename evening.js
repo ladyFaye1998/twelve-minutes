@@ -83,12 +83,18 @@ const see = new URLSearchParams(location.search).has('see') ? await import('./se
 async function room(phone) {
   let story = null; const steady = phone === iphone ? new WebFooting() : null; room.steady = steady
   const s = await phone.start({ gl, steady, overlay: document.body, onEnd: () => location.reload(), onFrame: f => {
-    if (!story) return; if (!f.ok) { show('hint', phone === iphone ? 'Медленно подвигайте телефон вперёд-назад и в стороны: он измеряет комнату' : 'Медленно поводите телефоном, чтобы он осмотрелся'); return }
+    if (!story) return
+    const watch = (t, ok) => { if (eyesBusy || f.now - lastLook <= 90) return; const p = f.picture(); if (!p) return; lastLook = f.now; eyesBusy = true; daylight.look(p, f.camera); if (!p.ids && ok) game.walls(p.planes); eyes.postMessage({ ...p, now: f.now, camera: f.camera, ok, task: t.task, given: t.given }, [p.rgba.buffer]) }
+    if (f.ok) room.good = { camera: f.camera, view: f.view, eye: f.eye, anchors: f.anchors }
+    else { const n = facts.news; if (room.last?.task && room.good && f.camera) watch(room.last, false)
+      const at = room.last?.task && room.good && n && n.task === room.last.task, open = at && n.phase === 'OPEN'; room.openAt = open ? room.openAt || f.now : 0
+      if (!at || open || !n.detail.startsWith('lost')) return show('hint', open && f.now - room.openAt < 1500 ? '' : phone === iphone ? 'Медленно подвигайте телефон вперёд-назад и в стороны: он измеряет комнату' : 'Медленно поводите телефоном, чтобы он осмотрелся')
+      f = { ...f, ...room.good, lost: true } }
     if (steady) { game.ground(steady.ground); facts.size = steady.size; facts.leaps = steady.leaps }
-    mouth(); const got = news; news = null; const t = game.tick(f.now, f.camera, f.anchors, got)
+    mouth(); const got = news; news = null; const t = room.last = game.tick(f.now, f.camera, f.anchors, got)
     for (const e of t.effects) if (e.kind === 'anchor') story.anchor(f.xr, e); else if (e.kind === 'drop') story.drop(e.id)
     if (t.useDepth) { const d = f.depth(); if (d) draw.setDepth(d) }
-    if (!eyesBusy && f.now - lastLook > 90) { const p = f.picture(); if (p) { lastLook = f.now; eyesBusy = true; daylight.look(p, f.camera); if (!p.ids) game.walls(p.planes); eyes.postMessage({ ...p, now: f.now, camera: f.camera, ok: true, task: t.task, given: t.given }, [p.rgba.buffer]) } }
+    if (!f.lost) watch(t, true)
     if (see) { facts.door = game.door(); see.draw(t, f, facts, f.dots?.()) }
     if (t.paper && f.now - (room.paper || 0) > 350) { const p = f.paper(); if (p) { const j = draw.leaf.photograph(p, f, t.paper); if (j) { room.paper = f.now; facts.leaf = j; game.photographed(j.handle, j.from, j.to) } } }
     sound.shut(t.outside); sound.hum(t.hum); tell.framing = t.framing
@@ -130,7 +136,7 @@ function tell(t, f, turns) {
   show('title', h.title); show('hint', turns && facts.knows === null && h.title === 'Телефон учится видеть' && facts.sight < 1 ? `${h.hint} (${Math.round(facts.sight * 100)}%)` : h.hint); chat?.frame(t, !!sound.says || !!h.subtitle, mouth.loud); show('subtitle', h.subtitle || chat?.caption); show('notice', (tell.since ||= performance.now()) + 15000 > performance.now() ? h.notice : ''); show('confess', h.confess)
   if (turns) { const s = beside(t, f), k = s < 0 ? 'left' : s > 0 ? 'right' : ''; if (tell.side !== k) { tell.side = k; $('subtitle').className = k; facts.side = k } }
   $('bar').hidden = !(h.progress > 0); $('bar').firstElementChild.style.width = h.progress * 100 + '%'
-  const pts = h.outline.map(p => { const v = m4(f.view, p), c = m4(f.proj, v); return c[3] > .05 ? [(c[0] / c[3] * .5 + .5) * innerWidth, (.5 - c[1] / c[3] * .5) * innerHeight].map(Math.round).join() : null })
+  const pts = (f.lost ? [] : h.outline).map(p => { const v = m4(f.view, p), c = m4(f.proj, v); return c[3] > .05 ? [(c[0] / c[3] * .5 + .5) * innerWidth, (.5 - c[1] / c[3] * .5) * innerHeight].map(Math.round).join() : null })
   const o = $('outline'); o.setAttribute('points', pts.includes(null) ? '' : pts.join(' ')); o.setAttribute('class', h.sure ? 'sure' : '')
   if (turns && chat) { const on = !!facts.talk?.mic, e = $('ears'), now = on ? (chat.on ? 'hot' : 'on') : chat.deaf ? 'off' : ''; if (e.className !== now) { e.className = now; e.textContent = on ? 'Вас слышат' : 'Микрофон выключен. Коснитесь, чтобы герои вас слышали'; e.hidden = !now } }
   show('clock', t.minutes === 12 && t.lever >= 1 ? '00:00' : `23:${48 + Math.min(11, t.minutes)}`)
