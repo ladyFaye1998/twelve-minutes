@@ -1,4 +1,4 @@
-<p align="center"><img src="door.jpg" alt="New Year's Eve: a time machine wired to the clock opens the front door into a whirl of time, a crown sits on the tree, and it is twelve minutes to midnight" width="520"></p>
+<p align="center"><img src="poster.jpg" alt="New Year's Eve: a great round time machine, a clock with a whirl of time inside, dressed in fir branches and wearing a crown, at twelve minutes to midnight" width="520"></p>
 
 # Ёлки-палки, царь! · Good Grief, a Tsar!
 
