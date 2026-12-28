@@ -8,10 +8,10 @@ export class Chat {
   roll = []
   listen() {
     return this.mic ||= (async () => {
-      const m = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }), a = this.sound.at; this.sound.talks = true; this.sound.session(); await a.audioWorklet.addModule('mic.js')
+      this.sound.talks = true; this.sound.session(); const a = this.sound.at, m = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).catch(e => { this.sound.talks = false; this.sound.session(); throw e }); if (!this.wired) { await a.audioWorklet.addModule('mic.js'); this.wired = true }
       const n = new AudioWorkletNode(a, 'mic', { numberOfOutputs: 0 }); this.ear = a.createMediaStreamSource(m); this.ear.connect(n); n.port.onmessage = e => { this.roll.push(e.data); if (this.roll.length > 14) this.roll.shift(); this.current?.send(e.data) }; this.facts.talk.mic = true
-      const t = m.getAudioTracks()[0]; t.onended = () => { this.facts.talk.mic = false; this.mic = null }; a.resume().catch(() => {}); return true
-    })().catch(e => { this.facts.errors.push('mic ' + e.name); this.deaf = true; return false })
+      const t = m.getAudioTracks()[0]; this.deaf = false; t.onended = () => { this.facts.talk.mic = false; this.mic = null; this.ear = null; this.meter = null }; a.resume().catch(() => {}); return true
+    })().catch(e => { this.facts.errors.push('mic ' + e.name); this.deaf = true; this.mic = null; return false })
   }
   to(who) {
     this.who = who; if (!this.agents[who] || this.dry) return; let t = this.talks.get(who); if (t) { if (t.closed) t.held = this.roll.slice(); return t.wake() }
@@ -28,12 +28,12 @@ export class Chat {
   frame(t, scripted, loud, now = performance.now()) {
     for (const n of t.notes) { this.log.push(n); if (this.log.length > 24) this.log.shift(); for (const k of this.talks.values()) k.tell(n) }
     if (t.facing !== this.near) { this.near = t.facing; this.since = now }
-    const k = this.current, busy = !!k && (k.sounding || k.owes); this.run = this.loudIn(now) ? this.run || now : now - (this.last || 0) > 250 ? 0 : this.run; if (this.on) this.last = now; if (this.run && now - this.run > 260) this.voiced = now
+    const k = this.current, busy = !!k && (k.sounding || k.owes); this.run = this.loudIn(now) ? this.run || now : now - (this.last || 0) > 250 ? 0 : this.run; if (this.on) this.last = now; if (this.run && now - this.run > 260) { this.voiced = now; if (!this.counted) { this.counted = true; this.game.spoke() } } else if (!this.run) this.counted = false
     if (this.near && !scripted && now - this.since > 350 && !busy && now - (this.voiced || -1e9) < 1500) { if (this.near !== this.who) this.to(this.near); else if (k?.closed) this.to(this.near) }
     for (const [id, q] of this.talks) { const on = id === this.who && !!t.facing && !scripted; if (q.hears !== on) q.listenTo(on); if (q.sounding || q.owes) q.used = now; else if (!q.closed && now - q.used > REST) q.rest(); q.flush() }
     if (scripted && k?.sounding) k.hush()
     const c = this.current; if (c?.sounding !== this.ducked) { this.ducked = !!c?.sounding; if (!scripted) this.sound.duck(this.ducked) }
-    this.game.chat(c?.sounding ? this.who : null, !!c && (c.sounding || c.owes), c?.sounding ? loud : null, c?.sounding ? this.sound.at.currentTime - this.sound.late : null)
+    this.game.chat(c?.sounding ? this.who : null, !!c && (c.sounding || c.owes), c?.sounding ? loud : null, c?.sounding ? this.sound.at.currentTime - this.sound.late : null); this.game.ears(!!this.facts.talk.mic, !!this.facts.talk.mic && !this.dry && Object.keys(this.agents || {}).length > 0)
   }
   loudIn(now) {
     if (!this.ear) return false; const a = this.meter ||= (() => { const x = this.sound.at.createAnalyser(); x.fftSize = 1024; x.wave = new Float32Array(1024); this.ear.connect(x); return x })()

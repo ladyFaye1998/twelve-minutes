@@ -10,7 +10,7 @@ export const possible = async () => { if (!phone() || !navigator.mediaDevices?.g
 
 const motion = () => Promise.all([window.DeviceMotionEvent, window.DeviceOrientationEvent].map(e => e?.requestPermission ? e.requestPermission() : 'granted')).then(a => { if (a.some(x => x !== 'granted')) throw Object.assign(new Error('движение'), { name: 'NotAllowedError', motion: true }) })
 
-export async function start({ gl, onFrame }) {
+export async function start({ gl, onFrame, steady }) {
   const asked = motion(); await asked; const XR8 = await engine(), view = gl.canvas
   const under = document.createElement('canvas'); under.id = 'lens'; view.before(under); const look = new Lens(gl), seen = gl.createTexture()
   gl.bindTexture(gl.TEXTURE_2D, seen); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
@@ -18,7 +18,7 @@ export async function start({ gl, onFrame }) {
   size(); addEventListener('resize', size)
   const anchors = {}; let real = null, why = null
   const media = navigator.mediaDevices, ask = media.getUserMedia; media.getUserMedia = c => ask.call(media, c).catch(e => { why = e; throw e })
-  XR8.XrController.configure({ scale: 'absolute' })
+  XR8.XrController.configure({ scale: 'absolute', enableWorldPoints: true })
   const ready = new Promise((ok, no) => {
     const fail = e => no(e instanceof Error ? e : new Error(String(e?.message || e)))
     XR8.addCameraPipelineModules([XR8.GlTextureRenderer.pipelineModule(), XR8.XrController.pipelineModule(), {
@@ -36,19 +36,20 @@ export async function start({ gl, onFrame }) {
   function frame(now) { if (sharp !== gl.sharp) size()
     const w = view.width, h = view.height; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     if (!real?.rotation || !real.intrinsics) return onFrame({ now, ok: false })
-    const m = matrix(real.position, real.rotation), p = projection(real.intrinsics), eye = [m[12], m[13], m[14]]
+    const ok = real.trackingStatus === 'NORMAL', raw = matrix(real.position, real.rotation), m = steady && ok ? steady.take(raw, now) : raw, p = projection(real.intrinsics), eye = [m[12], m[13], m[14]]
     const paper = () => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, seen); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, under); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); return seen }
     const picture = () => {
       const pw = 480, ph = Math.round(pw * h / w / 2) * 2; paper()
       const rgba = look.read(seen, pw, ph); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h)
-      return { rgba, w: pw, h: ph, k: lens(p, pw, ph), depth: null, planes: [{ center: [eye[0], 0, eye[2]], normal: [0, 1, 0], halfX: 3, halfZ: 3, label: 'FLOOR' }], anchors: { ...anchors } }
+      const l = real.worldPoints || [], ids = new Int32Array(l.length), at = new Float32Array(l.length * 3); l.forEach((q, i) => { ids[i] = typeof q.id === 'number' ? q.id % 2147483647 : [...String(q.id)].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 7); at[i * 3] = q.position.x; at[i * 3 + 1] = q.position.y; at[i * 3 + 2] = q.position.z })
+      steady?.points(at); return { ids, at, size: steady?.size, leaps: steady?.leaps, rgba, w: pw, h: ph, k: lens(p, pw, ph), depth: null, planes: [{ center: [eye[0], 0, eye[2]], normal: [0, 1, 0], halfX: 3, halfZ: 3, label: 'FLOOR' }], anchors: { ...anchors } }
     }
     if (window.facts?.peek) { const q = picture(), at = y => q.rgba[(y * q.w + (q.w >> 1)) * 4]; facts.look = [at(20), at(q.h - 20)]; facts.peek = false }        // for tests: brightness at the top and at the bottom
-    onFrame({ now, xr: true, ok: real.trackingStatus === 'NORMAL', camera: m, view: inverse(m), proj: p, eye, size: [w, h], anchors: { ...anchors }, depth: () => null, picture, paper })
+    onFrame({ now, xr: true, ok, camera: m, view: inverse(m), proj: p, eye, size: [w, h], anchors: { ...anchors }, depth: () => null, picture, paper, dots: () => { const l = Float32Array.from((real.worldPoints || []).flatMap(q => [q.position.x, q.position.y, q.position.z])); return steady ? steady.points(l) : l } })
   }
   await ready
   return { hasDepth: false, end: () => XR8.stop(),
-    anchor: (_, e) => { anchors[e.id] = matrix({ x: e.at[0], y: e.at[1], z: e.at[2] }, { x: e.turn[0], y: e.turn[1], z: e.turn[2], w: e.turn[3] }) }, drop: id => { delete anchors[id] } }
+    anchor: (_, e) => { steady?.settle(); anchors[e.id] = matrix({ x: e.at[0], y: e.at[1], z: e.at[2] }, { x: e.turn[0], y: e.turn[1], z: e.turn[2], w: e.turn[3] }) }, drop: id => { delete anchors[id] } }
 }
 
 export function matrix(p, { x, y, z, w }) {

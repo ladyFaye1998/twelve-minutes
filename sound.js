@@ -9,7 +9,7 @@ export class Sound {
     this.session()
     if (!this.at) {
       const a = this.at = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); this.voice = a.createGain(); this.bells = a.createGain(); this.songs = a.createGain(); this.ear = a.createAnalyser(); this.ear.fftSize = 512; this.ear.wave = new Float32Array(512); this.end = a.createDynamicsCompressor(); Object.assign(this.end.threshold, { value: -8 }); this.end.ratio.value = 6; this.end.attack.value = .003; this.end.release.value = .15
-      this.voice.connect(this.ear); this.voice.connect(this.end); this.bells.connect(this.end); this.songs.connect(this.end)
+      this.leaf = a.createBiquadFilter(); this.leaf.type = 'lowpass'; this.leaf.frequency.value = 20000; this.leaf.Q.value = .4; this.voice.connect(this.ear); this.voice.connect(this.leaf); this.leaf.connect(this.end); this.bells.connect(this.end); this.songs.connect(this.end)
       if (apple && a.createMediaStreamDestination) { const d = a.createMediaStreamDestination(), e = this.way = new Audio(); e.setAttribute('playsinline', ''); e.srcObject = d.stream; this.end.connect(d); this.lane = d } else this.end.connect(a.destination)
       a.onstatechange = () => { this.facts.sound = a.state; if (a.state !== 'running' && a.state !== 'closed' && !document.hidden) setTimeout(() => a.resume().catch(() => {}), 200) }
       setInterval(() => this.look(), 700)
@@ -46,5 +46,13 @@ export class Sound {
     const song = this.song = { id, s, g, out: q.fadeOutMs / 1000 }; s.onended = () => { if (this.song === song) this.song = null }
   }
   fade(seconds) { this.tune = (this.tune || 0) + 1; const o = this.song; if (!o) return; this.song = null; const t = this.at.currentTime, f = seconds ?? Math.max(.12, o.out); o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(o.g.gain.value, t); o.g.gain.linearRampToValueAtTime(0, t + f); try { o.s.stop(t + f + .05) } catch {} }
+  shut(on) { if (!this.at || this.muffled === on) return; this.muffled = on; const t = this.at.currentTime; this.leaf.frequency.cancelScheduledValues(t); this.leaf.frequency.setTargetAtTime(on ? 1500 : 20000, t, on ? .01 : .12) }
+  hum(near) {
+    if (!this.at || near == null && !this.drone) return; const a = this.at, t = a.currentTime
+    if (near == null) { const d = this.drone; this.drone = null; d.g.gain.setTargetAtTime(0, t, .15); for (const o of d.all) o.stop(t + 1); return }
+    if (!this.drone) { const g = a.createGain(), f = a.createBiquadFilter(), w = a.createGain(), slow = a.createOscillator(); g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 700; slow.frequency.value = 5.5; const depth = a.createGain(); depth.gain.value = .22; slow.connect(depth); depth.connect(w.gain); w.gain.value = .75; slow.start()
+      const all = [[98, 'sawtooth', .5], [147.4, 'triangle', .5], [196.8, 'sawtooth', .22], [393, 'sine', .16]].map(([hz, type, v]) => { const o = a.createOscillator(), k = a.createGain(); o.type = type; o.frequency.value = hz; k.gain.value = v; o.connect(k); k.connect(f); o.start(); return o }); f.connect(w); w.connect(g); g.connect(this.bells); this.drone = { g, f, all: [...all, slow] } }
+    this.drone.g.gain.setTargetAtTime(.05 + .5 * near * near, t, .12); this.drone.f.frequency.setTargetAtTime(700 + 2300 * near * near, t, .12)          // a phone's loudspeaker gives nothing below some 400 Hz
+  }
   ring(samples, rate) { const b = this.at.createBuffer(1, samples.length, rate); b.copyToChannel(samples, 0); const s = this.at.createBufferSource(); s.buffer = b; s.connect(this.bells); s.start() }
 }

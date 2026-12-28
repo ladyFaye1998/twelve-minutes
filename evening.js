@@ -1,4 +1,4 @@
-import { WebEvening, WebProp, learnToMove, learnToAct, learnToSpeak, script, chime, chimeRate } from './core/core.mjs'
+import { WebEvening, WebFooting, WebProp, learnToMove, learnToAct, learnToSpeak, script, chime, chimeRate } from './core/core.mjs'
 import { Draw } from './draw.js'
 import { RoomLight } from './light.js'
 import { Chat } from './chat.js'
@@ -19,7 +19,8 @@ const moves = Promise.all([once('models/moves.bin').then(learnToMove), text('eve
 
 async function prepare() {
   if (!await open) { $('why').textContent = 'Ссылка неполная: в ней не хватает кода после знака #. Откройте её целиком, как она была прислана.'; $('go').hidden = true; return }
-  fetchAll(x => { $('ready').hidden = false; $('ready').textContent = x < 1 ? `Загружаю вечер на телефон: ${Math.round(x * 100)}%` : 'Весь вечер уже в телефоне' }, ['vision/labels.txt', 'vision/vocab.bin', 'vision/net.onnx', 'vision/net.bin', 'ort/ort.wasm.min.mjs', 'ort/ort-wasm-simd-threaded.mjs', 'ort/ort-wasm-simd-threaded.wasm'], n => packs || !n.endsWith('.tex')).catch(() => {})
+  fetchAll(x => { $('ready').hidden = false; $('ready').textContent = x < 1 ? `Загружаю вечер на телефон: ${Math.round(x * 100)}%. Начинать можно уже сейчас` : 'Весь вечер уже в телефоне' }, ['vision/net.bin', 'ort/ort-wasm-simd-threaded.wasm', 'vision/net.onnx', 'vision/vocab.bin', 'vision/labels.txt', 'ort/ort.wasm.min.mjs', 'ort/ort-wasm-simd-threaded.mjs'], n => packs || !n.endsWith('.tex'),
+    n => /moves\.bin|lines\.json|cues|^core|^agents/.test(n) ? 0 : /^props\/(stand|time_machine|minute)|01-intro|05-disc/.test(n) ? 2.5 : 1 + 2 * PEOPLE.findIndex(w => n.includes(w)) || 9, x => facts.sight = x).catch(() => {})
   if (!gl) { $('why').textContent = 'Этот браузер не умеет показывать объёмную картинку. Откройте ссылку в свежем Chrome или Safari.'; return }
   const ar = await android.possible() ? android : await iphone.possible() ? iphone : null, apple = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   facts.can = ar === android ? 'android' : ar ? 'engine' : 'none'; $('credit').hidden = ar !== iphone
@@ -36,8 +37,11 @@ function begin(ar) {
 }
 function gather() {
   const each = (list, f) => list.forEach(n => f(n).catch(e => facts.errors.push(String(e))))
-  each(PEOPLE, async n => { const [b, p] = await Promise.all([once(`models/${n}.glb`), pictures('models/' + n)]); await moves; await draw.addPerson(n, game.join(n, b), p); facts.people++; sound.ready(n).catch(e => facts.errors.push('voice ' + e)); learnToAct(n, await once(`models/acts/${n}.bin`)); facts.acts = (facts.acts || 0) + 1 })
-  each(PROPS.filter(n => !n.startsWith('fridge')), prop); facts.held = () => [...draw.people.keys()].map(k => k.replace('prop:', ''))
+  const coming = new Set(PEOPLE), here = n => { coming.delete(n); game.coming([...coming]) }; game.coming(PEOPLE); game.sees(facts.mode === 'NONE' || facts.knows !== null)
+  const early = facts.mode === 'NONE' ? null : new Promise(k => { gather.seen = k; setTimeout(k, 60000) })
+  const person = async n => { const [b, p] = await Promise.all([once(`models/${n}.glb`), pictures('models/' + n)]); await moves; await draw.addPerson(n, game.join(n, b), p); facts.people++; sound.ready(n).catch(e => facts.errors.push('voice ' + e)); learnToAct(n, await once(`models/acts/${n}.bin`)); facts.acts = (facts.acts || 0) + 1 }
+  each(PEOPLE, async n => { if (n !== PEOPLE[0]) await early; try { await person(n) } finally { here(n) } })
+  each(PROPS.filter(n => !n.startsWith('fridge')), async n => { await early; await prop(n) }); facts.held = () => [...draw.people.keys()].map(k => k.replace('prop:', ''))
 }
 const prop = async n => { const [b, t] = await Promise.all([once(`props/${n}.glb`), pictures('props/' + n)]), p = new WebProp(b); await draw.addPerson('prop:' + n, p.take(), t); props.set(n, p); facts.props = props.size }
 const CHAPTERS = ['bell', 'machine', 'minutes', 'palace', 'outfit', 'feast', 'cupboard', 'film', 'fridge', 'bunsha', 'repair', 'frosts', 'farewell'], LATER = [
@@ -75,24 +79,30 @@ function mouth() {
   const busy = !!sound.says, v = busy || chat?.current?.sounding ? sound.loud : null
   facts.loudest = Math.max(facts.loudest || 0, v || 0); game.voice(busy, busy ? v : null, sound.heard); mouth.loud = v
 }
+const see = new URLSearchParams(location.search).has('see') ? await import('./see.js').catch(() => null) : null          // what the phone believes, for finding out what went wrong
 async function room(phone) {
-  let story = null
-  const s = await phone.start({ gl, overlay: document.body, onEnd: () => location.reload(), onFrame: f => {
+  let story = null; const steady = phone === iphone ? new WebFooting() : null; room.steady = steady
+  const s = await phone.start({ gl, steady, overlay: document.body, onEnd: () => location.reload(), onFrame: f => {
     if (!story) return; if (!f.ok) { show('hint', phone === iphone ? 'Медленно подвигайте телефон вперёд-назад и в стороны: он измеряет комнату' : 'Медленно поводите телефоном, чтобы он осмотрелся'); return }
+    if (steady) { game.ground(steady.ground); facts.size = steady.size; facts.leaps = steady.leaps }
     mouth(); const got = news; news = null; const t = game.tick(f.now, f.camera, f.anchors, got)
     for (const e of t.effects) if (e.kind === 'anchor') story.anchor(f.xr, e); else if (e.kind === 'drop') story.drop(e.id)
     if (t.useDepth) { const d = f.depth(); if (d) draw.setDepth(d) }
-    if (!eyesBusy && f.now - lastLook > 90) { const p = f.picture(); if (p) { lastLook = f.now; eyesBusy = true; daylight.look(p, f.camera); game.walls(p.planes); eyes.postMessage({ ...p, now: f.now, camera: f.camera, ok: true, task: t.task }, [p.rgba.buffer]) } }
+    if (!eyesBusy && f.now - lastLook > 90) { const p = f.picture(); if (p) { lastLook = f.now; eyesBusy = true; daylight.look(p, f.camera); if (!p.ids) game.walls(p.planes); eyes.postMessage({ ...p, now: f.now, camera: f.camera, ok: true, task: t.task, given: t.given }, [p.rgba.buffer]) } }
+    if (see) { facts.door = game.door(); see.draw(t, f, facts, f.dots?.()) }
     if (t.paper && f.now - (room.paper || 0) > 350) { const p = f.paper(); if (p) { const j = draw.leaf.photograph(p, f, t.paper); if (j) { room.paper = f.now; facts.leaf = j; game.photographed(j.handle, j.from, j.to) } } }
+    sound.shut(t.outside); sound.hum(t.hum); tell.framing = t.framing
     if (t.ajar?.bang) slam(); if (t.ajar && !room.ajar) clink(.5); room.ajar = !!t.ajar
     facts.actors = t.actors.length; furnish(t); const l = daylight.light; draw.frame(t, { ...f, light: f.light ? { ...f.light, grain: l?.grain, lift: l?.lift } : l || undefined }); tell(t, f, true)
   } })
   story = s; enter(s.hasDepth ? 'DEPTH' : 'CAMERA'); watch()
 }
 function watch() {
-  eyes = new Worker('eyes.js' + location.hash, { type: 'module' }); eyes.onerror = e => facts.errors.push('eyes ' + e.message)
-  eyes.onmessage = ({ data }) => { eyesBusy = false; if (data.why) facts.errors.push('eyes ' + data.why); if (data.ready) { facts.knows = data.knows; return }
-    const p = data.news; if (p?.clutter) { game.clutter(p.clutter); facts.clutter = p.clutter.length / 2 } if (p && !(news && (news.event || news.anchorAt) && !p.event && !p.anchorAt)) news = p; if (p) { facts.news = p; if (p.detail.startsWith('somebody')) facts.somebody = p.detail } }
+  eyes = new Worker('eyes.js' + location.hash, { type: 'module' }); eyes.onerror = e => { facts.errors.push('eyes ' + e.message); seen() }; const seen = () => { game.sees(true); gather.seen?.() }
+  eyes.onmessage = ({ data }) => { eyesBusy = false; if (data.why) facts.errors.push('eyes ' + data.why); if (data.ready) { facts.knows = data.knows; seen(); return }
+    const p = data.news; if (p?.clutter) { game.clutter(p.clutter); facts.taken = p.clutter; facts.clutter = p.clutter.length / 2 } const steady = room.steady
+    if (p?.tiles) { const n = p.tiles.length / 2; watch.since ||= p.now; steady?.floor(p.ground, n >= 6, p.size ?? 1); if (!steady || Math.abs(p.size / steady.size - 1) < 1e-4) game.measured(Math.min(!steady || steady.fits ? 1 : .9, n / (p.now - watch.since > 45000 ? 6 : 12)), p.tiles) } else if (p) game.measured(p.ground != null ? 1 : 0, null)
+    if (p?.floorSeen != null) { facts.ground = p.ground; facts.floorSeen = p.floorSeen; facts.dots = p.dots; game.walls(facts.walls = p.walls) } if (p && !(news && (news.event || news.anchorAt) && !p.event && !p.anchorAt)) news = p; if (p) { facts.news = p; if (p.detail.startsWith('somebody')) facts.somebody = p.detail } }
   eyes.postMessage({ open: true })
 }
 
@@ -117,11 +127,12 @@ function beside(t, f) {
 }
 function tell(t, f, turns) {
   pace(performance.now()); facts.frames++; facts.task = t.task; facts.minutes = t.minutes; keep(t); supply(asked && t.chapter === 'bell' || kept && t.chapter === 'bell' ? asked || kept.chapter : t.chapter); const h = t.hud
-  show('title', h.title); show('hint', h.hint); chat?.frame(t, !!sound.says || !!h.subtitle, mouth.loud); show('subtitle', h.subtitle || chat?.caption); show('notice', (tell.since ||= performance.now()) + 15000 > performance.now() ? h.notice : ''); show('confess', h.confess)
+  show('title', h.title); show('hint', turns && facts.knows === null && h.title === 'Телефон учится видеть' && facts.sight < 1 ? `${h.hint} (${Math.round(facts.sight * 100)}%)` : h.hint); chat?.frame(t, !!sound.says || !!h.subtitle, mouth.loud); show('subtitle', h.subtitle || chat?.caption); show('notice', (tell.since ||= performance.now()) + 15000 > performance.now() ? h.notice : ''); show('confess', h.confess)
   if (turns) { const s = beside(t, f), k = s < 0 ? 'left' : s > 0 ? 'right' : ''; if (tell.side !== k) { tell.side = k; $('subtitle').className = k; facts.side = k } }
   $('bar').hidden = !(h.progress > 0); $('bar').firstElementChild.style.width = h.progress * 100 + '%'
   const pts = h.outline.map(p => { const v = m4(f.view, p), c = m4(f.proj, v); return c[3] > .05 ? [(c[0] / c[3] * .5 + .5) * innerWidth, (.5 - c[1] / c[3] * .5) * innerHeight].map(Math.round).join() : null })
   const o = $('outline'); o.setAttribute('points', pts.includes(null) ? '' : pts.join(' ')); o.setAttribute('class', h.sure ? 'sure' : '')
+  if (turns && chat) { const on = !!facts.talk?.mic, e = $('ears'), now = on ? (chat.on ? 'hot' : 'on') : chat.deaf ? 'off' : ''; if (e.className !== now) { e.className = now; e.textContent = on ? 'Вас слышат' : 'Микрофон выключен. Коснитесь, чтобы герои вас слышали'; e.hidden = !now } }
   show('clock', t.minutes === 12 && t.lever >= 1 ? '00:00' : `23:${48 + Math.min(11, t.minutes)}`)
   const c = t.choices.join('|'); if (tell.choices !== c) { tell.choices = c; $('choices').hidden = !c; $('choices').replaceChildren(...t.choices.map((x, i) => { const b = document.createElement('button'); b.textContent = x; b.onclick = () => game.pick(i); return b })) }
   if (t.finished && !facts.finished) { facts.finished = true; setTimeout(() => { $('end').hidden = false }, 2500) }
@@ -143,6 +154,8 @@ function knock() {
   sound.ring(c, r)
 }
 const m4 = (m, p) => [0, 1, 2, 3].map(i => m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i] * (p[3] ?? 1))
+addEventListener('pointerup', e => { if (tell.framing && !e.target.closest?.('button')) game?.playerSaysDone() })
+$('ears').onclick = () => { sound.wake(); chat?.listen() }
 $('confess').onclick = () => { game?.playerSaysDone(); facts.word = (facts.word || 0) + 1 }; $('again').onclick = () => location.reload()
 
 async function say(id, words) {

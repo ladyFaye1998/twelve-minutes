@@ -20,10 +20,10 @@ export async function program(name) {
   return import(URL.createObjectURL(new Blob([t], { type: 'text/javascript' })))
 }
 export const has = async name => { await open; return index ? name in index : fetch(name, { method: 'HEAD' }).then(r => r.ok, () => false) }
-export async function fetchAll(told, more = [], wanted = () => true) {
+export async function fetchAll(told, first = [], wanted = () => true, rank = () => 0, early = () => {}) {
   await open; if (!index || !navigator.serviceWorker?.controller) return false
-  const all = [...Object.entries(index).filter(([n]) => wanted(n)).map(([, at]) => 'locked/' + at), ...more]; let done = 0; navigator.serviceWorker.controller.postMessage({ keep: Object.values(index) })
-  const one = async at => { for (let go = 0; go < 5; go++) try { const r = await fetch(at); if (!r.ok) throw 0; const q = r.body.getReader(); for (;;) if ((await q.read()).done) break; break } catch { await new Promise(k => setTimeout(k, 1000 * 2 ** go)) } told(++done / all.length) }
+  const all = [...first, ...Object.entries(index).filter(([n]) => wanted(n)).sort(([a], [b]) => rank(a) - rank(b)).map(([, at]) => 'locked/' + at)], sizes = new Map(); let done = 0, come = 0; navigator.serviceWorker.controller.postMessage({ keep: Object.values(index) })
+  const one = async at => { for (let go = 0; go < 5; go++) try { const r = await fetch(at); if (!r.ok) throw 0; const q = r.body.getReader(), mine = first.includes(at); if (mine) sizes.set(at, +r.headers.get('content-length') || 0); for (;;) { const x = await q.read(); if (x.done) break; if (mine) { come += x.value.length; early(come / Math.max(come, [...sizes.values()].reduce((a, b) => a + b, 0))) } } break } catch { await new Promise(k => setTimeout(k, 1000 * 2 ** go)) } told(++done / all.length) }
   const line = all.slice(); await Promise.all([0, 1, 2].map(async () => { while (line.length) await one(line.shift()) })); return true
 }
 export const names = async () => { await open; return index && Object.keys(index) }
