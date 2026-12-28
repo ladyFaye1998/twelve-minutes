@@ -153,7 +153,7 @@ function tell(t, f, turns) {
   if (turns && chat) { const on = !!facts.talk?.mic, e = $('ears'), now = on ? (chat.on ? 'hot' : 'on') : chat.deaf ? 'off' : ''; if (e.className !== now) { e.className = now; e.textContent = on ? 'Вас слышат' : 'Микрофон выключен. Коснитесь, чтобы герои вас слышали'; e.hidden = !now } }
   show('clock', t.minutes === 12 && t.lever >= 1 ? '00:00' : `23:${48 + Math.min(11, t.minutes)}`)
   const c = t.choices.join('|'); if (tell.choices !== c) { tell.choices = c; $('choices').hidden = !c; $('choices').replaceChildren(...t.choices.map((x, i) => { const b = document.createElement('button'); b.textContent = x; b.onclick = () => game.pick(i); return b })) }
-  if (t.finished && !facts.finished) { facts.finished = true; setTimeout(() => { $('end').hidden = false }, 2500) }
+  if (t.finished && !facts.finished) { facts.finished = true; setTimeout(() => { $('end').hidden = false; $('hud').classList.add('over') }, 2500) }
   for (const e of t.effects) if (e.kind === 'bell' && t.task === 'last-door') knock(); else if (e.kind === 'bell') sound.ring(begin.bell, chimeRate()); else if (e.kind === 'buzz') navigator.vibrate?.(60); else if (e.kind === 'music') { facts.music = e.id; if (e.id) sound.play(e.id); else sound.fade() }
   for (const id of t.said) say(id, h.subtitle)
 }

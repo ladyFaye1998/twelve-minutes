@@ -34,7 +34,7 @@ button{font:600 22px system-ui;border:0;border-radius:14px;padding:16px 22px;bac
 @media (prefers-reduced-motion:no-preference){#subtitle.left::before,#subtitle.left::after{animation:l 1.1s ease-in-out infinite} #subtitle.right::before,#subtitle.right::after{animation:r 1.1s ease-in-out infinite} @keyframes l{50%{translate:-6px 0}} @keyframes r{50%{translate:6px 0}}}
 #ears{background:#14101ccc;color:#e9dfd2;font:500 16px system-ui;padding:8px 14px 8px 30px;min-height:0;border-radius:99px;position:relative;order:9} #ears::before{content:"";position:absolute;left:11px;top:50%;width:9px;height:9px;margin-top:-5px;border-radius:50%;background:#7be08a} #ears.hot::before{box-shadow:0 0 0 4px #7be08a66} #ears.off{background:#f2b84b;color:#231500;font-size:20px;padding:14px 20px 14px 36px} #ears.off::before{background:#b3261e;left:14px}
 #clock{font:600 34px/1 Georgia,serif;letter-spacing:.04em;color:#ffd9a0} #choices{display:flex;flex-wrap:wrap;gap:10px;justify-content:center} #choices button{padding:14px 20px;font-size:21px}
-#end{position:fixed;inset:auto 0 0 0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 20px 22px;text-align:center;background:linear-gradient(#14101c00,#14101ce6 30%)} #end h1{font:400 min(13vw,60px)/1 Title,Georgia,serif;color:#ffd9a0}
+#hud.over #ears{display:none} #end{position:fixed;inset:auto 0 0 0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 20px 22px;text-align:center;background:linear-gradient(#14101c00,#14101ce6 30%)} #end h1{font:400 min(13vw,60px)/1 Title,Georgia,serif;color:#ffd9a0}
 </style>
 <canvas id="view"></canvas>
 <div id="hud" hidden>
