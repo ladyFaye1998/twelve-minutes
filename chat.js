@@ -14,7 +14,7 @@ export class Chat {
     })().catch(e => { this.facts.errors.push('mic ' + e.name); this.deaf = true; this.mic = null; return false })
   }
   to(who) {
-    this.who = who; if (!this.agents[who] || this.dry) return; let t = this.talks.get(who); if (t) { if (t.closed) t.held = this.roll.slice(); return t.wake() }
+    this.who = who; if (!this.agents[who] || this.dry) return; let t = this.talks.get(who); if (t) { t.used = performance.now(); if (t.closed) t.held = this.roll.slice(); return t.wake() }          // counted as used from now on, or the pause before it would shut it again at once
     t = new Talk({ sound: this.sound, agent: this.agents[who], onAct: m => this.game.act(who, m), onGuests: l => this.meet(who, l), onTrouble: w => this.facts.errors.push('talk ' + w), onSpent: s => this.spend(s), onLive: () => { this.facts.talk.calls++; t.used = performance.now() },
       onHeard: x => { t.used = performance.now(); this.facts.talk.heard++; this.facts.talk.last = x }, onNote: n => { if (this.who === who) this.game.feel(n) }, onLetters: (said, times, from) => { if (this.who === who) this.game.letters(said, times, from) }, onHushed: () => { if (this.who === who) this.game.hushed() } })
     if (this.guests.length) t.tell(this.known); for (const n of this.log) t.tell(n); this.talks.set(who, t); t.used = performance.now(); t.held = this.roll.slice(); t.open()
@@ -28,6 +28,7 @@ export class Chat {
   frame(t, scripted, loud, now = performance.now()) {
     for (const n of t.notes) { this.log.push(n); if (this.log.length > 24) this.log.shift(); for (const k of this.talks.values()) k.tell(n) }
     if (t.facing !== this.near) { this.near = t.facing; this.since = now }
+    this.facts.talk.state = `${this.near || '-'}${scripted ? ' recorded line' : ''}${this.on ? ' hears a voice' : ''}${this.current ? this.current.closed ? ' closed' : this.current.live ? ' live' : ' opening' : ''}`
     const k = this.current, busy = !!k && (k.sounding || k.owes); this.run = this.loudIn(now) ? this.run || now : now - (this.last || 0) > 250 ? 0 : this.run; if (this.on) this.last = now; if (this.run && now - this.run > 260) { this.voiced = now; if (!this.counted) { this.counted = true; this.game.spoke() } } else if (!this.run) this.counted = false
     if (this.near && !scripted && now - this.since > 350 && !busy && now - (this.voiced || -1e9) < 1500) { if (this.near !== this.who) this.to(this.near); else if (k?.closed) this.to(this.near) }
     for (const [id, q] of this.talks) { const on = id === this.who && !!t.facing && !scripted; if (q.hears !== on) q.listenTo(on); if (q.sounding || q.owes) q.used = now; else if (!q.closed && now - q.used > REST) q.rest(); q.flush() }
