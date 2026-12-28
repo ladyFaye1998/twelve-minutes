@@ -16,7 +16,7 @@ export class Chat {
   to(who) {
     this.who = who; if (!this.agents[who] || this.dry) return; let t = this.talks.get(who); if (t) { t.used = performance.now(); if (t.closed) t.held = this.roll.slice(); return t.wake() }          // counted as used from now on, or the pause before it would shut it again at once
     t = new Talk({ sound: this.sound, agent: this.agents[who], onAct: m => this.game.act(who, m), onGuests: l => this.meet(who, l), onTrouble: w => this.facts.errors.push('talk ' + w), onSpent: s => this.spend(s), onLive: () => { this.facts.talk.calls++; t.used = performance.now() },
-      onHeard: x => { t.used = performance.now(); this.facts.talk.heard++; this.facts.talk.last = x }, onNote: n => { if (this.who === who) this.game.feel(n) }, onLetters: (said, times, from) => { if (this.who === who) this.game.letters(said, times, from) }, onHushed: () => { if (this.who === who) this.game.hushed() } })
+      onHeard: x => { t.used = performance.now(); this.facts.talk.heard++; this.facts.talk.last = x; this.game.heard(x) }, onNote: n => { if (this.who === who) this.game.feel(n) }, onLetters: (said, times, from) => { if (this.who === who) this.game.letters(said, times, from) }, onHushed: () => { if (this.who === who) this.game.hushed() } })
     if (this.guests.length) t.tell(this.known); for (const n of this.log) t.tell(n); this.talks.set(who, t); t.used = performance.now(); t.held = this.roll.slice(); t.open()
   }
   meet(who, list) {

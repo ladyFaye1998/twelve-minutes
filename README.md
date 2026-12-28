@@ -1,6 +1,6 @@
-<p align="center"><img src="banner.svg" alt="A door at two minutes to midnight" width="100%"></p>
+<p align="center"><img src="door.jpg" alt="New Year's Eve: a time machine wired to the clock opens the front door into a whirl of time, a crown sits on the tree, and it is twelve minutes to midnight" width="520"></p>
 
-# Twelve Minutes · Двенадцать минут
+# Ёлки-палки, царь! · Good Grief, a Tsar!
 
 **An evening-long augmented reality game for one phone, one flat and everybody in it.**
 
@@ -26,7 +26,7 @@ One phone is enough. Play alone or hand it round.
 1. Open the link you were sent, all of it, including the part after `#`. That part is the key: without it the page stays shut.
 2. Use **Safari** on an iPhone or **Chrome** on Android. Allow the camera, the motion sensors and the microphone.
 3. Wait until the page says the whole evening is on the phone (about 200 MB, so use Wi-Fi). After that a weak connection only affects live conversation.
-4. Turn the sound up, close your front door, stand where you can see it, and press **Начать**.
+4. Close your front door, turn the sound and the lights on, press **Начать**, and walk up to the door as you would for any guest.
 
 ## Under the hood
 
@@ -40,9 +40,10 @@ One phone is enough. Play alone or hand it round.
 
 ## Thanks
 
-- Room tracking on iPhone: 8th Wall XR Engine by Niantic Spatial, unmodified, under the [XR Engine License Agreement](xr/LICENSE.txt).
+- Room tracking on iPhone: 8th Wall, unmodified. This product includes the XR Engine software developed by Niantic Spatial, Inc. Copyright © 2026 Niantic Spatial, Inc. All rights reserved. Used under the [XR Engine License Agreement](xr/LICENSE.txt), provided “as is”, without warranties.
 - Performances: [BEAT](https://pantomatrix.github.io/BEAT/) and [BEAT2](https://pantomatrix.github.io/EMAGE/) (Liu et al.), Apache-2.0. Walking and standing: [100STYLE](https://doi.org/10.5281/zenodo.8127870) (Mason, Starke, Komura), CC BY 4.0, changed; the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), NSF EIA-0196217.
 - Recognition: [CLIP ViT-B/32](https://github.com/openai/CLIP) and [ONNX Runtime](https://onnxruntime.ai), MIT.
 - Voices: [ElevenLabs](https://elevenlabs.io).
+- Lettering of the name: cut down from [Ruslan Display](https://fonts.google.com/specimen/Ruslan+Display) (Snarsky, Masharov, Vladimirov), SIL Open Font License 1.1.
 
 A private, noncommercial present for one New Year's Eve. All rights to the characters, artwork, text and music stay with their owners.
