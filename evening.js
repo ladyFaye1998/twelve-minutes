@@ -65,6 +65,12 @@ function furnish(t) {
       const at = 11 * 60 + 48 + t.minutes; turn('hand_minute', 2, -(at % 60) / 60 * 2 * Math.PI); turn('hand_hour', 2, -at / 720 * 2 * Math.PI); turn('lever', 0, t.lever * 1.1); for (let i = 0; i < 4; i++) if (!t.flasks.includes(i)) gone('flask' + i); if (!t.lever) gone('lamp_on') }
     t.actors.push({ id: 'prop:' + p.name, root: p.model, world, palettes: [], weights: [] }) }
 }
+const LESS = [() => gl.sharp = 1.5, () => draw.plain = true, () => gl.sharp = 1.15]
+function pace(now) {
+  const d = now - (pace.last || now), s = pace.seen ||= []; pace.last = now; if (d <= 0 || d > 700) return          // a pause is not slowness
+  s.push(d); pace.sum = (pace.sum || 0) + d; if (pace.sum < 3000) return; const mid = facts.pace = Math.round(s.sort((a, b) => a - b)[s.length >> 1]); s.length = pace.sum = 0
+  pace.slow = mid > 45 ? (pace.slow || 0) + 1 : 0; if (pace.slow > 1 && LESS.length) { LESS.shift()(); pace.slow = 0; facts.less = 3 - LESS.length }
+}
 function mouth() {
   const busy = !!sound.says, v = busy || chat?.current?.sounding ? sound.loud : null
   facts.loudest = Math.max(facts.loudest || 0, v || 0); game.voice(busy, busy ? v : null, sound.heard); mouth.loud = v
@@ -94,7 +100,7 @@ async function window_() {
   await new Promise(k => { const s = document.createElement('script'); s.src = 'flat.js'; s.onload = s.onerror = k; document.head.append(s) }); const paint = window.paintFlat?.(gl), T = Math.tan(33 * Math.PI / 180); let met = false
   enter('NONE')
   requestAnimationFrame(function step(now) {
-    requestAnimationFrame(step); const c = gl.canvas, k = Math.min(2, devicePixelRatio), w = Math.round(innerWidth * k), h = Math.round(innerHeight * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h }
+    requestAnimationFrame(step); const c = gl.canvas, k = Math.min(gl.sharp || 2, devicePixelRatio), w = Math.round(innerWidth * k), h = Math.round(innerHeight * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h }
     mouth(); const t = game.tick(now, IDENTITY, null, null), y = 1 / Math.tan(33 * Math.PI / 180), n = .05, far = 30
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(.13, .10, .15, 1); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     if (paint) { const v = t.fixed.view, shut = !met || /door/.test(t.task || ''); met ||= t.task === 'front-door'; window.phone.angle += ((shut ? 0 : 1.45) - window.phone.angle) * .05; paint({ eye: Array.from(t.fixed.eye), turn: Float32Array.of(v[0], v[4], v[8], v[1], v[5], v[9], v[2], v[6], v[10]), tx: T * w / h, ty: T }, w, h, 1) }
@@ -110,7 +116,7 @@ function beside(t, f) {
   const now = performance.now(); if (s !== beside.was) { beside.was = s; beside.since = now } if (s === 0 || now - beside.since > 350) beside.shown = s; return beside.shown || 0
 }
 function tell(t, f, turns) {
-  facts.frames++; facts.task = t.task; facts.minutes = t.minutes; keep(t); supply(asked && t.chapter === 'bell' || kept && t.chapter === 'bell' ? asked || kept.chapter : t.chapter); const h = t.hud
+  pace(performance.now()); facts.frames++; facts.task = t.task; facts.minutes = t.minutes; keep(t); supply(asked && t.chapter === 'bell' || kept && t.chapter === 'bell' ? asked || kept.chapter : t.chapter); const h = t.hud
   show('title', h.title); show('hint', h.hint); chat?.frame(t, !!sound.says || !!h.subtitle, mouth.loud); show('subtitle', h.subtitle || chat?.caption); show('notice', (tell.since ||= performance.now()) + 15000 > performance.now() ? h.notice : ''); show('confess', h.confess)
   if (turns) { const s = beside(t, f), k = s < 0 ? 'left' : s > 0 ? 'right' : ''; if (tell.side !== k) { tell.side = k; $('subtitle').className = k; facts.side = k } }
   $('bar').hidden = !(h.progress > 0); $('bar').firstElementChild.style.width = h.progress * 100 + '%'

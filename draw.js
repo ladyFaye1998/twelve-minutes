@@ -121,7 +121,7 @@ export class Draw {
   }
 
   shade(list, light) {
-    const gl = this.gl, on = list.filter(a => this.people.has(a.id) && !/^prop:(chambers|breach|minute|fridge)/.test(a.id)), men = on.filter(a => !a.id.startsWith('prop:')); if (!men.length) { this.castView = null; return null }
+    const gl = this.gl, on = list.filter(a => this.people.has(a.id) && !/^prop:(chambers|breach|minute|fridge)/.test(a.id)), men = on.filter(a => !a.id.startsWith('prop:')); if (this.plain || !men.length) { this.castView = null; return null }
     const xs = men.map(a => a.root[12]), zs = men.map(a => a.root[14]), lo = [Math.min(...xs), Math.min(...zs)], hi = [Math.max(...xs), Math.max(...zs)], d = light.dir[1] > .55 ? light.dir : [light.dir[0], .55, light.dir[2]], floor = [(lo[0] + hi[0]) / 2 - d[0] / d[1] * .8, Math.min(...men.map(a => a.root[13])), (lo[1] + hi[1]) / 2 - d[2] / d[1] * .8, Math.max(hi[0] - lo[0], hi[1] - lo[1]) / 2 + 1.55]
     const was = gl.getParameter(gl.FRAMEBUFFER_BINDING), port = gl.getParameter(gl.VIEWPORT), u = this.fall.at; gl.useProgram(this.fall.p); gl.bindFramebuffer(gl.FRAMEBUFFER, this.pads[0].f); gl.viewport(0, 0, SHADE, SHADE); gl.colorMask(true, true, true, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.blendEquation(gl.MAX)
     gl.uniform4fv(u.uFloor, floor); gl.uniform3fv(u.uFall, d)

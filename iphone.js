@@ -14,7 +14,7 @@ export async function start({ gl, onFrame }) {
   const asked = motion(); await asked; const XR8 = await engine(), view = gl.canvas
   const under = document.createElement('canvas'); under.id = 'lens'; view.before(under); const look = new Lens(gl), seen = gl.createTexture()
   gl.bindTexture(gl.TEXTURE_2D, seen); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
-  const size = () => { const k = Math.min(2, devicePixelRatio), w = Math.round(innerWidth * k), h = Math.round(innerHeight * k); for (const c of [under, view]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h } }
+  let sharp; const size = () => { sharp = gl.sharp; for (const c of [under, view]) { const k = Math.min(c === view && sharp || 2, devicePixelRatio), w = Math.round(innerWidth * k), h = Math.round(innerHeight * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h } } }
   size(); addEventListener('resize', size)
   const anchors = {}; let real = null, why = null
   const media = navigator.mediaDevices, ask = media.getUserMedia; media.getUserMedia = c => ask.call(media, c).catch(e => { why = e; throw e })
@@ -33,7 +33,7 @@ export async function start({ gl, onFrame }) {
   })
   document.addEventListener('visibilitychange', () => document.hidden ? XR8.pause() : XR8.resume())
 
-  function frame(now) {
+  function frame(now) { if (sharp !== gl.sharp) size()
     const w = view.width, h = view.height; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     if (!real?.rotation || !real.intrinsics) return onFrame({ now, ok: false })
     const m = matrix(real.position, real.rotation), p = projection(real.intrinsics), eye = [m[12], m[13], m[14]]
