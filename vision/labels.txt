@@ -63,3 +63,5 @@ nobody 7
 nobody 8
 nobody 9
 nobody 10
+inside of a cupboard or fridge
+front of a cupboard or fridge
