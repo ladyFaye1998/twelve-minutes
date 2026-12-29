@@ -33,6 +33,7 @@ One phone is enough. Play alone or hand it round.
 - **Story and senses** are one Kotlin Multiplatform core, compiled to JavaScript here: door detection and tracking, gestures, the script, the staging, the acting.
 - **Drawing** is plain WebGL 2, with no engine and no framework.
 - **Acting**: each spoken line is matched, phrase by phrase, to a moment of a real recorded performance, so body, hands and face come from one living person. Lips follow every letter.
+- **Feet on the floor**: a phone tells a web page nothing about distances, so a small network of our own looks at the camera picture twice a second and marks the bare floor. People stand, walk and come in only there; where a room is too tight, the game asks for a clearer spot.
 - **Your own furniture**: a phone that measures no distances finds a cupboard by following its edges while your hand moves. The fridge door that swings open is a photograph of yours, taken a moment before.
 - **Recognition** runs on the phone. Camera pictures never leave it.
 - **Conversation**: while you talk to a character, sound from the microphone goes to that character's voice service. The characters are artificial intelligence, recorded lines included, and the calls are set not to be stored.
@@ -43,6 +44,7 @@ One phone is enough. Play alone or hand it round.
 - Room tracking on iPhone: 8th Wall, unmodified. This product includes the XR Engine software developed by Niantic Spatial, Inc. Copyright © 2026 Niantic Spatial, Inc. All rights reserved. Used under the [XR Engine License Agreement](xr/LICENSE.txt), provided “as is”, without warranties.
 - Performances: [BEAT](https://pantomatrix.github.io/BEAT/) and [BEAT2](https://pantomatrix.github.io/EMAGE/) (Liu et al.), Apache-2.0. Walking and standing: [100STYLE](https://doi.org/10.5281/zenodo.8127870) (Mason, Starke, Komura), CC BY 4.0, changed; the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), NSF EIA-0196217.
 - Recognition: [CLIP ViT-B/32](https://github.com/openai/CLIP) and [ONNX Runtime](https://onnxruntime.ai), MIT.
+- Seeing the floor: a network of our own, built on [MobileNetV4](https://github.com/huggingface/pytorch-image-models) (timm, Apache-2.0) and taught with Apple's [ARKitScenes](https://github.com/apple/ARKitScenes) recordings, for noncommercial use.
 - Voices: [ElevenLabs](https://elevenlabs.io).
 - Lettering of the name: cut down from [Ruslan Display](https://fonts.google.com/specimen/Ruslan+Display) (Snarsky, Masharov, Vladimirov), SIL Open Font License 1.1.
 

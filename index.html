@@ -10,8 +10,8 @@
 canvas{position:fixed;inset:0;width:100%;height:100%} .small{font-size:14px;line-height:1.4;color:#c9c2b8} a{color:#ffd9a0} [hidden]{display:none!important}
 #start{position:fixed;inset:0;z-index:3;overflow:auto;background:#07131d;text-align:center}
 /* The picture (tools/art/poster.py) fills the page: a night sky for the name, the time machine, and snow for the button. */
-@font-face{font-family:Title;src:url(title.woff) format("woff");font-display:block}
-#scene{position:fixed;inset:0;background:url(poster.jpg) 50% 100%/auto 100% no-repeat} #scene::after{content:"";position:absolute;inset:0;background:linear-gradient(#07131d00 70%,#07131dcc 88%,#07131d)} @media (min-aspect-ratio:9/10){#scene{background-position:50% 100%;-webkit-mask:linear-gradient(90deg,#0000 calc(50% - 46vh),#000 calc(50% - 30vh),#000 calc(50% + 30vh),#0000 calc(50% + 46vh));mask:linear-gradient(90deg,#0000 calc(50% - 46vh),#000 calc(50% - 30vh),#000 calc(50% + 30vh),#0000 calc(50% + 46vh))}}
+@font-face{font-family:Title;src:url(title-83ba81db.woff) format("woff");font-display:block}
+#scene{position:fixed;inset:0;background:url(poster-436f087b.jpg) 50% 100%/auto 100% no-repeat} #scene::after{content:"";position:absolute;inset:0;background:linear-gradient(#07131d00 70%,#07131dcc 88%,#07131d)} @media (min-aspect-ratio:9/10){#scene{background-position:50% 100%;-webkit-mask:linear-gradient(90deg,#0000 calc(50% - 46vh),#000 calc(50% - 30vh),#000 calc(50% + 30vh),#0000 calc(50% + 46vh));mask:linear-gradient(90deg,#0000 calc(50% - 46vh),#000 calc(50% - 30vh),#000 calc(50% + 30vh),#0000 calc(50% + 46vh))}}
 /* The same picture, moving: it lies exactly over the still one and fades in when it runs. */
 #film{position:absolute;bottom:0;left:50%;height:100%;width:auto;aspect-ratio:14/15;max-width:none;transform:translateX(-50%);opacity:0;transition:opacity .8s;pointer-events:none} #film.on{opacity:1}
 #words{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(3.4vh + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom))} #words p{max-width:26em;text-shadow:0 1px 8px #000} #why{margin-top:auto} #why:empty{visibility:hidden}
@@ -74,6 +74,7 @@ button{font:600 22px system-ui;border:0;border-radius:14px;padding:16px 22px;bac
   <button id="journal" class="quiet" hidden>Отправить журнал прошлой игры</button>
   <button id="back">Назад</button>
 </div>
-<script src="ready.js"></script>
-<script type="module" src="evening.js"></script>
+<script src="ready-c95622c5.js"></script>
+<script>setTimeout(function () { var g = document.getElementById('go'), w = document.getElementById('why'); if (g.disabled && !g.hidden && !w.textContent && !document.getElementById('start').hidden) w.textContent = 'Загрузка идёт дольше обычного. Проверьте интернет и обновите страницу.' }, 40000)</script>
+<script type="module" src="evening-73f7773d.js"></script>
 </html>
