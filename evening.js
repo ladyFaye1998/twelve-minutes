@@ -19,12 +19,14 @@ const PEOPLE = ['ulyana', 'shurik', 'tsar', 'miloslavsky', 'yakin', 'zina', 'bun
 const packs = !!gl?.getExtension('WEBGL_compressed_texture_astc'), pictures = async n => packs && await has(n + '.tex') ? once(n + '.tex').catch(e => { facts.errors.push('pictures ' + e); return null }) : null
 const moves = Promise.all([once('models/moves.bin').then(learnToMove), text('evening/lines.json').then(learnToSpeak)]).catch(e => facts.errors.push('moves ' + e))
 
-function snow() {
-  const c = $('snow'), g = c.getContext('2d'), k = Math.min(2, devicePixelRatio); if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; const fit = () => { c.width = innerWidth * k; c.height = innerHeight * k }; fit(); addEventListener('resize', fit)
-  const flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: .7 + 2.1 * Math.random() ** 3, p: 6.3 * Math.random() })); let was = 0
-  const step = t => { if ($('start').hidden) return; const d = Math.min(.05, (t - was) / 1000); was = t; g.clearRect(0, 0, c.width, c.height)
-    for (const f of flakes) { f.y += d * (.022 + .020 * f.r); if (f.y > 1.02) { f.y = -.02; f.x = Math.random() } g.globalAlpha = Math.min(.85, .25 + .2 * f.r); g.fillStyle = '#fff3dc'; g.beginPath(); g.arc((f.x + .012 * Math.sin(t / 1700 + f.p)) * c.width, f.y * c.height, f.r * k, 0, 7); g.fill() } requestAnimationFrame(step) }
-  requestAnimationFrame(step)
+async function film() {
+  const v = $('film'); if (matchMedia('(prefers-reduced-motion:reduce)').matches) return
+  try {
+    const b = await (await fetch('poster.mp4')).blob(); if ($('start').hidden) return
+    const url = v.src = URL.createObjectURL(b); v.muted = true; v.addEventListener('playing', () => v.classList.add('on'), { once: true }); const go = () => { if (v.src && !document.hidden) v.play().catch(() => {}) }
+    go(); addEventListener('pointerdown', go, { once: true }); document.addEventListener('visibilitychange', go)          // a phone that saves its battery waits for a touch
+    film.end = () => { film.end = null; v.pause(); v.classList.remove('on'); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url) }
+  } catch { /* the still picture stays */ }
 }
 async function prepare() {
   if (!await open) { $('why').textContent = 'Ссылка неполная: в ней не хватает кода после знака #. Откройте её целиком, как она была прислана.'; $('go').hidden = true; return }
@@ -40,7 +42,7 @@ async function prepare() {
 }
 
 function begin(ar) {
-  sound.wake(); $('go').disabled = true          // first of all, and inside the tap: otherwise an iPhone stays silent all evening
+  film.end?.(); sound.wake(); $('go').disabled = true          // first of all, and inside the tap: otherwise an iPhone stays silent all evening
   begin.bell ||= Float32Array.from(chime(), v => v / 32768)
   draw ||= new Draw(gl); (ar ? room(ar) : window_()).catch(e => { facts.errors.push(String(e)); $('why').textContent = e.motion ? 'Без датчиков движения игра не поймёт, где стоит телефон. Обновите страницу, нажмите ещё раз и разрешите доступ к движению.' : e.name === 'NotAllowedError' ? 'Без камеры игра не увидит вашу дверь. Разрешите камеру для этой страницы и нажмите ещё раз.' : 'Не получилось включить камеру: ' + (e.message || e); $('go').disabled = false; $('start').hidden = false; $('hud').hidden = true })
 }
@@ -96,10 +98,11 @@ async function room(phone) {
     const watch = (t, ok) => { if (eyesBusy || f.now - lastLook <= 90) return; const p = f.picture(); if (!p) return; lastLook = f.now; eyesBusy = true; daylight.look(p, f.camera); if (!p.ids && ok) game.walls(p.planes); if (p.ids && f.now - (record.dots || 0) > 1000) { record.dots = f.now; journal.note('dots', { size: p.size, leaps: p.leaps, ids: p.ids, cm: Array.from(p.at, x => Math.round(x * 100)) }) } eyes.postMessage({ ...p, now: f.now, camera: f.camera, ok, task: t.task }, [p.rgba.buffer]) }
     if (f.ok) room.good = { eye: f.eye, anchors: f.anchors, now: f.now }
     else if (!room.good || !f.camera) return show('hint', 'Медленно поводите телефоном, чтобы он осмотрелся')
-    else { const m = Float32Array.from(f.camera); m.set(room.good.eye, 12); f = { ...f, camera: m, view: inverse(m), eye: room.good.eye, anchors: room.good.anchors, lost: true } }
-    if (steady) { game.ground(steady.ground); facts.size = steady.size; facts.leaps = steady.leaps }
+    else { const m = Float32Array.from(f.camera); if (!steady) m.set(room.good.eye, 12); f = { ...f, camera: m, view: inverse(m), eye: [m[12], m[13], m[14]], anchors: steady ? f.anchors : room.good.anchors, lost: true } }
+    if (steady) { game.loose(!!f.lost, steady.leaps, 1 / f.proj[0]); game.ground(steady.ground); facts.size = steady.size; facts.leaps = steady.leaps }
     mouth(); const got = news; news = null; const t = room.last = game.tick(f.now, f.camera, f.anchors, got)
     for (const e of t.effects) if (e.kind === 'anchor') story.anchor(f.xr, e); else if (e.kind === 'drop') story.drop(e.id)
+      else if (e.kind === 'gather' && steady) { const c = Float32Array.from(e.camera); steady.gather(c); f = { ...f, camera: c, view: inverse(c), eye: [c[12], c[13], c[14]] }; if (room.good) room.good.eye = f.eye; facts.gathered = (facts.gathered || 0) + 1; journal.note('gather', { chapter: t.chapter, at: f.eye }) }
     if (t.useDepth) { const d = f.depth(); if (d) draw.setDepth(d) }
     watch(t, !f.lost)
     record(t, f); if (see) { facts.door = game.door(); see.draw(t, f, facts, f.dots?.()) }
@@ -147,7 +150,7 @@ function beside(t, f) {
 }
 function tell(t, f, turns) {
   pace(performance.now()); facts.frames++; facts.task = t.task; facts.minutes = t.minutes; keep(t); supply(asked && t.chapter === 'bell' || kept && t.chapter === 'bell' ? asked || kept.chapter : t.chapter); const h = t.hud
-  show('title', h.title); const astray = turns && f.lost && f.now - room.good.now > 4000 && !facts.news?.detail.startsWith('lost'); show('hint', astray ? 'Медленно поводите телефоном, чтобы он осмотрелся' : turns && facts.knows === null && h.title === 'Телефон учится видеть' && facts.sight < 1 ? `${h.hint} (${Math.round(facts.sight * 100)}%)` : h.hint); chat?.frame(t, !!sound.says || !!h.subtitle, mouth.loud); show('subtitle', h.subtitle || chat?.caption); show('notice', (tell.since ||= performance.now()) + 15000 > performance.now() ? h.notice : ''); show('confess', h.confess)
+  show('title', h.title); const astray = turns && f.lost && f.now - room.good.now > 6000 && !h.subtitle && !h.hint && /cupboard|fridge/.test(t.task || ''); show('hint', astray ? 'Медленно поводите телефоном, чтобы он осмотрелся' : turns && facts.knows === null && h.title === 'Телефон учится видеть' && facts.sight < 1 ? `${h.hint} (${Math.round(facts.sight * 100)}%)` : h.hint); chat?.frame(t, !!sound.says || !!h.subtitle, mouth.loud); show('subtitle', h.subtitle || chat?.caption); show('notice', (tell.since ||= performance.now()) + 15000 > performance.now() ? h.notice : ''); show('confess', h.confess)
   if (turns) { const s = beside(t, f), k = s < 0 ? 'left' : s > 0 ? 'right' : ''; if (tell.side !== k) { tell.side = k; $('subtitle').className = k; facts.side = k } }
   $('bar').hidden = !(h.progress > 0); $('bar').firstElementChild.style.width = h.progress * 100 + '%'
   if (turns && chat) { const on = !!facts.talk?.mic, e = $('ears'), now = on ? (chat.on ? 'hot' : 'on') : chat.deaf ? 'off' : ''; if (e.className !== now) { e.className = now; e.textContent = on ? 'Вас слышат' : 'Микрофон выключен. Коснитесь, чтобы герои вас слышали'; e.hidden = !now } }
@@ -180,4 +183,4 @@ async function say(id, words) {
   if (done === null && window.SpeechSynthesisUtterance) { const u = new SpeechSynthesisUtterance(words); u.lang = 'ru-RU'; speechSynthesis.speak(u) }
 }
 $('tap').onclick = () => { sound.wake(); $('tap').hidden = true }; sound.onTrouble = s => { $('tap').hidden = !s }; addEventListener('pointerup', () => { if (sound.at && sound.at.state !== 'running') sound.wake() })
-prepare()
+prepare(); film()

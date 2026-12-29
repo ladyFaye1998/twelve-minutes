@@ -12,7 +12,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%} .small{font-size:14px;line
 /* The picture (tools/art/poster.py) fills the page: a night sky for the name, the time machine, and snow for the button. */
 @font-face{font-family:Title;src:url(title.woff) format("woff");font-display:block}
 #scene{position:fixed;inset:0;background:url(poster.jpg) 50% 100%/auto 100% no-repeat} #scene::after{content:"";position:absolute;inset:0;background:linear-gradient(#07131d00 70%,#07131dcc 88%,#07131d)} @media (min-aspect-ratio:9/10){#scene{background-position:50% 100%;-webkit-mask:linear-gradient(90deg,#0000 calc(50% - 46vh),#000 calc(50% - 30vh),#000 calc(50% + 30vh),#0000 calc(50% + 46vh));mask:linear-gradient(90deg,#0000 calc(50% - 46vh),#000 calc(50% - 30vh),#000 calc(50% + 30vh),#0000 calc(50% + 46vh))}}
-#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+/* The same picture, moving: it lies exactly over the still one and fades in when it runs. */
+#film{position:absolute;bottom:0;left:50%;height:100%;width:auto;aspect-ratio:14/15;max-width:none;transform:translateX(-50%);opacity:0;transition:opacity .8s;pointer-events:none} #film.on{opacity:1}
 #words{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(3.4vh + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom))} #words p{max-width:26em;text-shadow:0 1px 8px #000} #why{margin-top:auto} #why:empty{visibility:hidden}
 #words h1{white-space:nowrap;font:400 min(12.7vw,8.2vh)/1 Title,Georgia,serif;letter-spacing:.005em;color:#ffcf6b;background:linear-gradient(#fff1c4,#ffcf6b 45%,#d98a22);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 0 #5a1408) drop-shadow(0 6px 18px #000a);padding:0 .08em .08em} #words h1 b{display:block;font-weight:400;font-size:2.05em;line-height:.84}
 #go{width:100%;max-width:21em;min-height:68px;font-size:26px;border-radius:20px;box-shadow:0 0 44px #f2a53b66}
@@ -47,7 +48,7 @@ button{font:600 22px system-ui;border:0;border-radius:14px;padding:16px 22px;bac
   <button id="again">Сыграть ещё раз</button>
 </div>
 <div id="start">
-  <div id="scene"></div><canvas id="snow"></canvas>
+  <div id="scene"><video id="film" muted playsinline loop disablepictureinpicture disableremoteplayback aria-hidden="true"></video></div>
   <div id="words">
     <h1>Ёлки-палки, <b>царь!</b></h1>
     <p id="why"></p>
