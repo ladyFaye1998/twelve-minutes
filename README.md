@@ -18,6 +18,7 @@ From then on the story happens in your own rooms. Life-size characters walk in, 
 | Show a dish, an outfit, a book | The phone recognises it and the characters have opinions |
 | Step into the picture | Somebody notices and has a word with you |
 | Speak | The character in front of you answers, in character, and remembers your name |
+| Press the shutter | Everybody looks into the lens, and the picture of your room with its guests is yours |
 
 One phone is enough. Play alone or hand it round.
 
@@ -32,8 +33,9 @@ One phone is enough. Play alone or hand it round.
 
 - **Story and senses** are one Kotlin Multiplatform core, compiled to JavaScript here: door detection and tracking, gestures, the script, the staging, the acting.
 - **Drawing** is plain WebGL 2, with no engine and no framework.
-- **Acting**: each spoken line is matched, phrase by phrase, to a moment of a real recorded performance, so body, hands and face come from one living person. Lips follow every letter.
+- **Acting**: every spoken line has a score of its own, phrase by phrase, and every movement of body, hands and face is written joint by joint. Two who talk to each other look at each other. Lips follow every letter.
 - **Feet on the floor**: a phone tells a web page nothing about distances, so a small network of our own looks at the camera picture twice a second and marks the bare floor. People stand, walk and come in only there; where a room is too tight, the game asks for a clearer spot.
+- **A hole in your own wall**: a second network finds real bare walls, and the sixteenth century opens in one of them, never over a door or a cupboard. A third remembers what the rooms look like, so that everything is still in its place when the phone has lost its bearings.
 - **Your own furniture**: a phone that measures no distances finds a cupboard by following its edges while your hand moves. The fridge door that swings open is a photograph of yours, taken a moment before.
 - **Recognition** runs on the phone. Camera pictures never leave it.
 - **Conversation**: while you talk to a character, sound from the microphone goes to that character's voice service. The characters are artificial intelligence, recorded lines included, and the calls are set not to be stored.
@@ -42,9 +44,11 @@ One phone is enough. Play alone or hand it round.
 ## Thanks
 
 - Room tracking on iPhone: 8th Wall, unmodified. This product includes the XR Engine software developed by Niantic Spatial, Inc. Copyright © 2026 Niantic Spatial, Inc. All rights reserved. Used under the [XR Engine License Agreement](xr/LICENSE.txt), provided “as is”, without warranties.
-- Performances: [BEAT](https://pantomatrix.github.io/BEAT/) and [BEAT2](https://pantomatrix.github.io/EMAGE/) (Liu et al.), Apache-2.0. Walking and standing: [100STYLE](https://doi.org/10.5281/zenodo.8127870) (Mason, Starke, Komura), CC BY 4.0, changed; the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), NSF EIA-0196217.
+- How far and how fast living people move while they talk, walk and stand was measured on [BEAT](https://pantomatrix.github.io/BEAT/) and [BEAT2](https://pantomatrix.github.io/EMAGE/) (Liu et al.), [100STYLE](https://doi.org/10.5281/zenodo.8127870) (Mason, Starke, Komura) and the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), NSF EIA-0196217. None of these recordings is in the game.
 - Recognition: [CLIP ViT-B/32](https://github.com/openai/CLIP) and [ONNX Runtime](https://onnxruntime.ai), MIT.
 - Seeing the floor: a network of our own, built on [MobileNetV4](https://github.com/huggingface/pytorch-image-models) (timm, Apache-2.0) and taught with Apple's [ARKitScenes](https://github.com/apple/ARKitScenes) recordings, for noncommercial use.
+- Seeing bare walls: [EfficientViT-Seg B1](https://github.com/mit-han-lab/efficientvit) (Cai, Li, Hu, Gan, Han), Apache-2.0, converted; [licence and changes](test/vision/efficientvit-LICENSE).
+- Knowing a place again: [XFeat](https://github.com/verlab/accelerated_features) (Potje, Cadar, Araujo, Martins, Nascimento), Apache-2.0, converted; [licence](test/vision/xfeat-LICENSE).
 - Voices: [ElevenLabs](https://elevenlabs.io).
 - Lettering of the name: cut down from [Ruslan Display](https://fonts.google.com/specimen/Ruslan+Display) (Snarsky, Masharov, Vladimirov), SIL Open Font License 1.1.
 
