@@ -11,7 +11,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%} .small{font-size:14px;line
 #hud,#view,#lens{touch-action:none} #start{position:fixed;inset:0;z-index:3;overflow:auto;overscroll-behavior:none;background:#07131d;text-align:center}
 /* The picture (tools/art/poster.py) fills the page: a night sky for the name, the time machine, and snow for the button. */
 @font-face{font-family:Title;src:url(title-83ba81db.woff) format("woff");font-display:block}
-#scene{position:fixed;inset:0;background:url(poster-436f087b.jpg) 50% 100%/auto 100% no-repeat} #scene::after{content:"";position:absolute;inset:0;background:linear-gradient(#07131d00 70%,#07131dcc 88%,#07131d)} @media (min-aspect-ratio:9/10){#scene{background-position:50% 100%;-webkit-mask:linear-gradient(90deg,#0000 calc(50% - 46vh),#000 calc(50% - 30vh),#000 calc(50% + 30vh),#0000 calc(50% + 46vh));mask:linear-gradient(90deg,#0000 calc(50% - 46vh),#000 calc(50% - 30vh),#000 calc(50% + 30vh),#0000 calc(50% + 46vh))}}
+#start{-webkit-tap-highlight-color:transparent} #scene{position:fixed;inset:0;background:url(poster-436f087b.jpg) 50% 100%/auto 100% no-repeat} #scene::after{content:"";position:absolute;inset:0;background:linear-gradient(#07131d00 70%,#07131dcc 88%,#07131d)} @media (min-aspect-ratio:9/10){#scene{background-position:50% 100%;-webkit-mask:linear-gradient(90deg,#0000 calc(50% - 46vh),#000 calc(50% - 30vh),#000 calc(50% + 30vh),#0000 calc(50% + 46vh));mask:linear-gradient(90deg,#0000 calc(50% - 46vh),#000 calc(50% - 30vh),#000 calc(50% + 30vh),#0000 calc(50% + 46vh))}}
 
 #words{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(3.4vh + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom))} #words p{max-width:26em;text-shadow:0 1px 8px #000} #why{margin-top:auto} #why:empty{visibility:hidden}
 #words h1{white-space:nowrap;font:400 min(12.7vw,8.2vh)/1 Title,Georgia,serif;letter-spacing:.005em;color:#ffcf6b;background:linear-gradient(#fff1c4,#ffcf6b 45%,#d98a22);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 0 #5a1408) drop-shadow(0 6px 18px #000a);padding:0 .08em .08em} #words h1 b{display:block;font-weight:400;font-size:2.05em;line-height:.84}
@@ -99,6 +99,6 @@ button{font:600 22px system-ui;border:0;border-radius:14px;padding:16px 22px;bac
 <script>setTimeout(function () { var g = document.getElementById('go'), w = document.getElementById('why'); if (g.disabled && !g.hidden && !w.textContent && !document.getElementById('start').hidden) w.textContent = 'Загрузка идёт дольше обычного. Проверьте интернет и обновите страницу.' }, 40000)</script>
 <!-- The picture of the first page is a space one can look into; it waits for nothing else. evening.js ends it when the evening begins, also when it has not come yet. -->
 <script>window.leave = new AbortController()</script>
-<script type="module" async>import { deep } from './deep-161071c0.js'; window.poster = deep(document.getElementById('scene'), { signal: leave.signal })</script>
-<script type="module" src="evening-a58fea4c.js"></script>
+<script type="module" async>import { deep } from './deep-4b9b6530.js'; window.poster = deep(document.getElementById('scene'), { signal: leave.signal })</script>
+<script type="module" src="evening-2802faab.js"></script>
 </html>
