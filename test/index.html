@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#07131d">
+<title>Ёлки-палки, царь!</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box} html,body{margin:0;height:100%;background:#07131d;color:#fff;font:20px/1.4 system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%} .small{font-size:14px;line-height:1.4;color:#c9c2b8} a{color:#ffd9a0} [hidden]{display:none!important}
+#hud,#view,#lens{touch-action:none} #start{position:fixed;inset:0;z-index:3;overflow:auto;overscroll-behavior:none;background:#07131d;text-align:center}
+/* The picture (tools/art/poster.py) fills the page: a night sky for the name, the time machine, and snow for the button. */
+@font-face{font-family:Title;src:url(title-83ba81db.woff) format("woff");font-display:block}
+#scene{position:fixed;inset:0;background:url(poster-436f087b.jpg) 50% 100%/auto 100% no-repeat} #scene::after{content:"";position:absolute;inset:0;background:linear-gradient(#07131d00 70%,#07131dcc 88%,#07131d)} @media (min-aspect-ratio:9/10){#scene{background-position:50% 100%;-webkit-mask:linear-gradient(90deg,#0000 calc(50% - 46vh),#000 calc(50% - 30vh),#000 calc(50% + 30vh),#0000 calc(50% + 46vh));mask:linear-gradient(90deg,#0000 calc(50% - 46vh),#000 calc(50% - 30vh),#000 calc(50% + 30vh),#0000 calc(50% + 46vh))}}
+
+#words{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(3.4vh + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom))} #words p{max-width:26em;text-shadow:0 1px 8px #000} #why{margin-top:auto} #why:empty{visibility:hidden}
+#words h1{white-space:nowrap;font:400 min(12.7vw,8.2vh)/1 Title,Georgia,serif;letter-spacing:.005em;color:#ffcf6b;background:linear-gradient(#fff1c4,#ffcf6b 45%,#d98a22);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 0 #5a1408) drop-shadow(0 6px 18px #000a);padding:0 .08em .08em} #words h1 b{display:block;font-weight:400;font-size:2.05em;line-height:.84}
+#go{width:100%;max-width:21em;min-height:68px;font-size:26px;border-radius:20px;box-shadow:0 0 44px #f2a53b66}
+#tag{font-size:21px;color:#ffe2b0} @media (max-height:600px){#steps{gap:12px} #steps li{min-height:66px;padding:9px 16px;font-size:20px}}
+#steps{position:fixed;inset:0;z-index:4;overflow:auto;background:radial-gradient(90% 60% at 50% 0,#10283a,#07131d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:calc(20px + env(safe-area-inset-top)) 24px calc(18px + env(safe-area-inset-bottom));text-align:center} h2{font:600 32px/1.15 Georgia,serif;margin:0}
+#steps ol{list-style:none;margin:0;padding:0;display:grid;gap:12px;width:100%;max-width:24em} #steps li{display:flex;align-items:center;gap:18px;text-align:left;font-size:22px;line-height:1.25;background:#ffffff0f;border-radius:18px;padding:16px 18px;min-height:84px} #steps svg{flex:none;width:48px;height:48px;fill:none;stroke:#f2b84b;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#set{width:100%;max-width:21em;min-height:68px;font-size:26px;border-radius:20px;box-shadow:0 0 44px #f2a53b66}
+#i{position:fixed;z-index:1;top:calc(8px + env(safe-area-inset-top));right:8px;width:44px;min-height:44px;padding:0;background:none;color:#fff;opacity:.35;font:italic 600 20px Georgia,serif} #about{position:fixed;inset:0;z-index:5;overflow:auto;background:#07131df5;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;text-align:center;padding:28px 24px}
+h1{font:600 clamp(32px,9.4vw,46px)/1.1 Georgia,serif;margin:0;text-wrap:balance} p{margin:0;max-width:34em;color:#f3ebdf;text-wrap:pretty} #why{color:#ffd9a0}
+button{font:600 22px system-ui;border:0;border-radius:14px;padding:16px 22px;background:#f2b84b;color:#231500;min-height:52px} button:disabled{opacity:.55} button.word{background:#0b1119e6;color:#fff;border:1px solid #fff7;font-size:20px;padding:12px 20px;min-height:54px} button.quiet{background:none;color:#e9dfd2;border:1px solid #fff5;font-size:18px}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2} #hud button{pointer-events:auto}
+#top{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;right:14px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+#top>div{background:#0b1119e6;border-radius:16px;padding:10px 18px;max-width:32em} #title{font-weight:600;font-size:25px;line-height:1.25} #hint{font-size:21px} #notice{font-size:19px;color:#ffd9a0}
+#bottom{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));left:14px;right:14px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+#subtitle{position:relative;background:#0b1119e6;border-radius:16px;padding:12px 18px;font-size:23px;line-height:1.35;max-width:30em} #bar{width:160px;height:6px;border-radius:3px;background:#fff4} #bar i{display:block;height:100%;border-radius:3px;background:#f2b84b}
+/* Whoever speaks is outside the picture: turn this way. */
+#turn{position:absolute;top:38%;width:92px;height:92px;border-radius:50%;background:#f2b84be6;box-shadow:0 2px 22px #0009,0 0 0 6px #f2b84b40} #turn::after{content:"";position:absolute;inset:0;margin:auto;width:26px;height:26px;border:solid #1b1424;border-width:7px 0 0 7px;border-radius:3px} #turn.left{left:14px} #turn.left::after{left:12px;transform:rotate(-45deg)} #turn.right{right:14px} #turn.right::after{right:12px;transform:rotate(135deg)}
+@media (prefers-reduced-motion:no-preference){#turn.left{animation:l 1.1s ease-in-out infinite} #turn.right{animation:r 1.1s ease-in-out infinite} @keyframes l{50%{translate:-8px 0}} @keyframes r{50%{translate:8px 0}}}
+/* The flasks that have been won back: four hollows, filled one after the other. */
+#flasks{display:flex;gap:9px;background:#0b1119b8!important;border-radius:99px!important;padding:7px 14px!important} #flasks i{width:17px;height:17px;border-radius:50% 50% 50% 50%/60% 60% 42% 42%;box-shadow:inset 0 0 0 2px #fff5} #flasks i.on{box-shadow:0 0 12px var(--c),inset 0 0 0 2px #fff9;background:radial-gradient(circle at 35% 30%,#fff,var(--c) 45%)}
+/* Pictures with the guests. */
+#camera{position:absolute;right:12px;top:46%;transform:translateY(-50%);transition:opacity .2s;display:flex;flex-direction:row-reverse;align-items:center;gap:10px} #shot{width:70px;height:70px;min-height:0;padding:0;border-radius:50%;background:#fff;border:4px solid #0b1119;box-shadow:0 0 0 4px #fff,0 3px 18px #0009} #shot svg{width:34px;height:34px;display:block;margin:auto;fill:none;stroke:#0b1119;stroke-width:2.6;stroke-linejoin:round} #shot:active{background:#f2b84b}
+#last{width:52px;height:66px;min-height:0;padding:0;border-radius:10px;border:2px solid #fff;background:#0b1119 50%/cover;box-shadow:0 3px 14px #0008} #last.new{animation:in .45s ease-out} @keyframes in{from{transform:scale(1.9);opacity:0}}
+#tip{position:absolute;right:92px;top:18px;margin:0;padding:9px 14px;border-radius:14px;background:#fff;color:#0b1119;font:600 17px/1.2 system-ui;white-space:nowrap;box-shadow:0 3px 14px #0008;animation:tip .3s ease-out} #tip::after{content:"";position:absolute;right:-7px;top:50%;width:14px;height:14px;background:inherit;transform:translateY(-50%) rotate(45deg)} @keyframes tip{from{transform:translateX(14px);opacity:0}}
+/* A small iPhone with the bars of Safari: the longest line has to leave room for the hint above it. */
+@media (max-height:600px){#top{gap:5px;top:calc(8px + env(safe-area-inset-top))} #top>div{padding:6px 14px} #clock{font-size:24px} #title{font-size:20px} #hint{font-size:18px;line-height:1.3} #bottom{gap:8px;bottom:calc(10px + env(safe-area-inset-bottom))} #subtitle{font-size:19px;line-height:1.28;padding:9px 14px} #shot{width:58px;height:58px} #turn{width:74px;height:74px}}
+#flash{position:fixed;inset:0;z-index:2;background:#fff;opacity:0;pointer-events:none} #flash.on{animation:flash .42s ease-out} @keyframes flash{from{opacity:.95}} @media (prefers-reduced-motion:reduce){#flash.on{animation-duration:.01s}}
+#album{position:fixed;inset:0;z-index:6;background:#07131df7;display:flex;flex-direction:column;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 0 calc(16px + env(safe-area-inset-bottom))} #film{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none} #film::-webkit-scrollbar{display:none} #film img{flex:none;width:100%;height:100%;object-fit:contain;scroll-snap-align:center;scroll-snap-stop:always;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default} #count{text-align:center;color:#e9dfd2;min-height:1.4em} #album div.keys{display:flex;gap:8px;justify-content:center;padding:0 12px} #album div.keys button{padding:12px 16px;font-size:17px}
+#ears{background:#14101ccc;color:#e9dfd2;font:500 16px system-ui;padding:8px 14px 8px 30px;min-height:0;border-radius:99px;position:relative;order:9} #ears::before{content:"";position:absolute;left:11px;top:50%;width:9px;height:9px;margin-top:-5px;border-radius:50%;background:#7be08a} #ears.hot::before{box-shadow:0 0 0 4px #7be08a66} #ears.off{background:#f2b84b;color:#231500;font-size:20px;padding:14px 20px 14px 36px} #ears.off::before{background:#b3261e;left:14px}
+#clock{font:600 34px/1 Georgia,serif;letter-spacing:.04em;color:#ffd9a0} #choices{display:flex;flex-wrap:wrap;gap:10px;justify-content:center} #choices button{padding:14px 20px;font-size:21px}
+#due{font:600 18px system-ui;border-radius:14px;padding:15px 22px;border:1px solid #fff5;color:#e9dfd2;text-decoration:none}
+#hud.over #ears{display:none} #end{position:fixed;inset:auto 0 0 0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 20px 22px;text-align:center;background:linear-gradient(#14101c00,#14101ce6 30%)} #end h1{font:400 min(13vw,60px)/1 Title,Georgia,serif;color:#ffd9a0}
+#end{gap:12px} #end p{font-size:22px} #gift{font:600 26px system-ui;border-radius:20px;padding:18px 26px;background:#f2b84b;color:#231500;text-decoration:none;width:100%;max-width:21em;box-shadow:0 0 44px #f2a53b66} #turn.right:not([hidden])~#camera{opacity:0;visibility:hidden} #hud.over #camera,#hud.over #turn,#hud.over #flasks{display:none}
+</style>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="top"><div id="clock">23:48</div><div id="flasks" hidden><i style="--c:#ffb02e"></i><i style="--c:#3f9dff"></i><i style="--c:#4fdc6a"></i><i style="--c:#ff5fae"></i></div><div id="title" hidden></div><div id="hint" hidden></div><div id="notice" hidden></div></div>
+  <div id="turn" hidden></div>
+  <div id="camera" hidden><p id="tip" hidden>Снимок с гостями</p><button id="shot" aria-label="Сделать снимок"><svg viewBox="0 0 34 34"><path d="M4 11h6l3-4h8l3 4h6v16H4z"/><circle cx="17" cy="18.5" r="5.4"/></svg></button><button id="last" aria-label="Последний снимок" hidden></button></div>
+  <div id="bottom"><div id="subtitle" aria-live="polite" hidden></div><div id="bar" hidden><i></i></div><div id="choices" hidden></div><button id="ears" hidden></button><button id="tap" hidden>Нажмите, чтобы вернуть звук</button><button id="confess" hidden></button></div>
+</div>
+<div id="end" hidden>
+  <h1>С Новым годом!</h1>
+  <p>Мир спасён, время спасено, и всё это сделали вы. За такое полагается подарок.</p>
+  <a id="gift" target="_blank" rel="noopener" hidden>Потребовать подарок</a>
+  <button id="pictures" class="quiet" hidden>Снимки вечера</button>
+  <button id="again" class="quiet">Сыграть ещё раз</button>
+</div>
+<div id="flash"></div>
+<div id="album" hidden>
+  <p id="count"></p>
+  <div id="film"></div>
+  <div class="keys"><button id="save">Сохранить</button><button id="every" class="quiet" hidden>Все сразу</button><button id="shut" class="quiet">Закрыть</button></div>
+</div>
+<div id="start">
+  <div id="scene"></div>
+  <div id="words">
+    <h1>Ёлки-палки, <b>царь!</b></h1>
+    <p id="why"></p>
+    <p id="tag">Новогодняя игра для всей семьи</p>
+    <button id="go" disabled>Готовимся…</button>
+    <button id="anew" class="quiet" hidden>Начать вечер сначала</button>
+    <button id="shots" class="quiet" hidden></button>
+    <a id="due" class="quiet" target="_blank" rel="noopener" hidden>Потребовать подарок</a>
+  </div>
+</div>
+<div id="steps" hidden>
+  <button id="i" aria-label="О программе">i</button>
+  <h2>Перед началом</h2>
+  <ol>
+    <li><svg viewBox="0 0 48 48"><path d="M12 43V6h24v37M6 43h36"/><circle cx="30" cy="25" r="1.6"/></svg><span>Закройте входную дверь</span></li>
+    <li><svg viewBox="0 0 48 48"><path d="M8 19v10h7l10 8V11l-10 8zM32 18c3 3 3 9 0 12M37 12c7 6 7 18 0 24"/></svg><span>Включите свет и звук</span></li>
+    <li><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18"/><path d="M15 25l6 6 12-13"/></svg><span>На вопросы телефона отвечайте «Разрешить»</span></li>
+  </ol>
+  <button id="set">Готово</button>
+  <p id="ready" class="small" hidden></p>
+  <p class="small">Гости наделены искусственным интеллектом. Они вас слышат, но разговор не сохраняется.</p>
+</div>
+<div id="about" hidden>
+  <p class="small">Движения, голоса и программы, на которых держится этот вечер, названы <a href="thanks.html">здесь</a>.</p>
+  <button id="journal" class="quiet" hidden>Отправить журнал прошлой игры</button>
+  <button id="back">Назад</button>
+</div>
+<script src="ready-c95622c5.js"></script>
+<script>setTimeout(function () { var g = document.getElementById('go'), w = document.getElementById('why'); if (g.disabled && !g.hidden && !w.textContent && !document.getElementById('start').hidden) w.textContent = 'Загрузка идёт дольше обычного. Проверьте интернет и обновите страницу.' }, 40000)</script>
+<!-- The picture of the first page is a space one can look into; it waits for nothing else. evening.js ends it when the evening begins, also when it has not come yet. -->
+<script>window.leave = new AbortController()</script>
+<script type="module" async>import { deep } from './deep-16728a76.js'; window.poster = deep(document.getElementById('scene'), { signal: leave.signal })</script>
+<script type="module" src="evening-b9100147.js"></script>
+</html>
