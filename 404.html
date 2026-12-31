@@ -1,19 +1,8 @@
 <!doctype html>
 <html lang="ru">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#07131d">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Ёлки-палки, царь!</title>
-<style>body{margin:0;min-height:100vh;box-sizing:border-box;padding:24px;display:grid;place-items:center;text-align:center;background:#07131d;color:#ffd9a0;font:22px/1.4 system-ui}</style>
-<p id="say">Открываю…</p>
-<script>
-(async () => {
-  const HOME = '/twelve-minutes/', box = Uint8Array.from(atob('2M6vpl64xKwgqIIXNOjAA577lE6NtGyiLJ1Vstb573hZOHDxOxc2jZLgvpBq/h4LZM7JRPTBh5Y8daHWYv3SOja5'), c => c.charCodeAt(0)), text = new TextEncoder()
-  try {
-    const word = decodeURIComponent(location.pathname.slice(HOME.length)).toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '')
-    const from = await crypto.subtle.importKey('raw', text.encode(word), 'PBKDF2', false, ['deriveKey'])
-    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-512', salt: box.slice(0, 16), iterations: 1000000 }, from, { name: 'AES-GCM', length: 256 }, false, ['decrypt'])
-    const code = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: box.slice(16, 28) }, key, box.slice(28)))
-    location.replace(HOME + location.search + '#k=' + code)
-  } catch { document.getElementById('say').textContent = 'В ссылке опечатка. Откройте её так, как она была прислана.' }
-})()
-</script>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07131d;font:22px system-ui}a{color:#ffd9a0}</style>
+<a id="on" href="/yolki-palki/">Открыть игру</a>
+<script>location.replace('/yolki-palki/')</script>
 </html>

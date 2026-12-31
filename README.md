@@ -24,7 +24,7 @@ One phone is enough. Play alone or hand it round.
 
 ## Starting
 
-1. Open the link you were sent, all of it, including the part after `#`. That part is the key: without it the page stays shut.
+1. Open **https://ladyfaye1998.github.io/yolki-palki** on the phone.
 2. Use **Safari** on an iPhone or **Chrome** on Android. Allow the camera, the motion sensors and the microphone.
 3. Wait until the page says the whole evening is on the phone (about 200 MB, so use Wi-Fi). After that a weak connection only affects live conversation.
 4. Close your front door, turn the sound and the lights on, press **Начать**, and walk up to the door as you would for any guest.
@@ -39,7 +39,6 @@ One phone is enough. Play alone or hand it round.
 - **Your own furniture**: a phone that measures no distances finds a cupboard by following its edges while your hand moves. The fridge door that swings open is a photograph of yours, taken a moment before.
 - **Recognition** runs on the phone. Camera pictures never leave it.
 - **Conversation**: while you talk to a character, sound from the microphone goes to that character's voice service. The characters are artificial intelligence, recorded lines included, and the calls are set not to be stored.
-- Everything personal to the evening is encrypted with the key in the link.
 
 ## Thanks
 
