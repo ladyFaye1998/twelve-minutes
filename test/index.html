@@ -57,6 +57,7 @@ button{font:600 22px system-ui;border:0;border-radius:14px;padding:16px 22px;bac
   <h1>С Новым годом!</h1>
   <p>Мир спасён, время спасено, и всё это сделали вы. За такое полагается подарок.</p>
   <a id="gift" target="_blank" rel="noopener" hidden>Потребовать подарок</a>
+  <button id="keep" hidden></button>
   <button id="pictures" class="quiet" hidden>Снимки вечера</button>
   <button id="again" class="quiet">Сыграть ещё раз</button>
 </div>
@@ -100,5 +101,5 @@ button{font:600 22px system-ui;border:0;border-radius:14px;padding:16px 22px;bac
 <!-- The picture of the first page is a space one can look into; it waits for nothing else. evening.js ends it when the evening begins, also when it has not come yet. -->
 <script>window.leave = new AbortController()</script>
 <script type="module" async>import { deep } from './deep-4b9b6530.js'; window.poster = deep(document.getElementById('scene'), { signal: leave.signal })</script>
-<script type="module" src="evening-2802faab.js"></script>
+<script type="module" src="evening-3ea9e146.js"></script>
 </html>
