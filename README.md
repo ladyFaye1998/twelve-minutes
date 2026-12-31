@@ -47,8 +47,8 @@ One phone is enough. Play alone or hand it round.
 - How far and how fast living people move while they talk, walk and stand was measured on [BEAT](https://pantomatrix.github.io/BEAT/) and [BEAT2](https://pantomatrix.github.io/EMAGE/) (Liu et al.), [100STYLE](https://doi.org/10.5281/zenodo.8127870) (Mason, Starke, Komura) and the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), NSF EIA-0196217. None of these recordings is in the game.
 - Recognition: [CLIP ViT-B/32](https://github.com/openai/CLIP) and [ONNX Runtime](https://onnxruntime.ai), MIT.
 - Seeing the floor: a network of our own, built on [MobileNetV4](https://github.com/huggingface/pytorch-image-models) (timm, Apache-2.0) and taught with Apple's [ARKitScenes](https://github.com/apple/ARKitScenes) recordings, for noncommercial use.
-- Seeing bare walls: [EfficientViT-Seg B1](https://github.com/mit-han-lab/efficientvit) (Cai, Li, Hu, Gan, Han), Apache-2.0, converted; [licence and changes](test/vision/efficientvit-LICENSE).
-- Knowing a place again: [XFeat](https://github.com/verlab/accelerated_features) (Potje, Cadar, Araujo, Martins, Nascimento), Apache-2.0, converted; [licence](test/vision/xfeat-LICENSE).
+- Seeing bare walls: [EfficientViT-Seg B1](https://github.com/mit-han-lab/efficientvit) (Cai, Li, Hu, Gan, Han), Apache-2.0, converted; [licence and changes](vision/efficientvit-LICENSE).
+- Knowing a place again: [XFeat](https://github.com/verlab/accelerated_features) (Potje, Cadar, Araujo, Martins, Nascimento), Apache-2.0, converted; [licence](vision/xfeat-LICENSE).
 - Voices: [ElevenLabs](https://elevenlabs.io).
 - Lettering of the name: cut down from [Ruslan Display](https://fonts.google.com/specimen/Ruslan+Display) (Snarsky, Masharov, Vladimirov), SIL Open Font License 1.1.
 
