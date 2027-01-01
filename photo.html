@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#07131d">
+<title>Фотобудка «Ёлки-палки, царь!»</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Title;src:url(title-83ba81db.woff) format("woff");font-display:block}
+:root{--night:#07131d;--gold:#f2b84b;--cream:#ffe2b0;--ink:#231500;--low:env(safe-area-inset-bottom);--high:env(safe-area-inset-top)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent} [hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--night);color:#fff;font:18px/1.4 system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas,#glass{position:fixed;inset:0;width:100%;height:100%} #glass{object-fit:cover} #glass.mirror{transform:scaleX(-1)} #view{touch-action:none}
+button,input{font:600 18px system-ui} button{border:0;border-radius:14px;background:var(--gold);color:var(--ink);min-height:48px;padding:12px 20px} button:disabled{opacity:.55} button.quiet{background:#0b1119cc;color:var(--cream);border:1px solid #fff5} button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* The first page: the picture of the evening, with the lower third left for the words. */
+#start{position:fixed;inset:0;z-index:5;background:linear-gradient(#07131d00 45%,#07131de0 72%,#07131d),url(poster-436f087b.jpg) 50% 100%/auto 100% no-repeat var(--night);display:flex;flex-direction:column;align-items:center;gap:12px;padding:calc(3.4vh + var(--high)) 18px calc(26px + var(--low));text-align:center;overflow:auto}
+#start h1{margin:0 0 auto;font:400 min(9vw,6vh)/1 Title,Georgia,serif;color:#ffcf6b;filter:drop-shadow(0 2px 0 #5a1408) drop-shadow(0 6px 18px #000a)} #start h2{margin:0;font:600 min(10.5vw,46px)/1.1 Georgia,serif;color:var(--cream);text-shadow:0 2px 14px #000} #start p{margin:0;max-width:24em;color:#f3ebdf;text-shadow:0 1px 8px #000;text-wrap:balance} #why:empty{display:none} #start #why{color:#ffd9a0}
+#start button{width:100%;max-width:19em;min-height:62px;font-size:23px;border-radius:20px} #start button.quiet{min-height:54px;font-size:19px}
+/* What stands over the camera picture. */
+#hud{position:fixed;inset:0;z-index:2;pointer-events:none} #hud button,#hud .row,#hud form{pointer-events:auto}
+/* Words stand low, over the clothes: a face must never be covered. */
+#word{display:flex;justify-content:center;padding:0 14px;text-align:center} #word p{margin:0;max-width:30em;background:#0b1119d9;border-radius:16px;padding:10px 16px;line-height:1.3;text-wrap:pretty} #word p.said{font-size:20px}
+#side{position:absolute;top:calc(12px + var(--high));right:12px;display:grid;gap:10px} #side button{width:54px;height:54px;min-height:0;padding:0;border-radius:50%;background:#0b1119cc;color:#fff;border:1px solid #fff4;font-size:17px} #side button.on{background:var(--gold);color:var(--ink)}
+svg{display:block;margin:auto;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#foot{position:absolute;inset:auto 0 0;padding:34px 0 calc(14px + var(--low));display:grid;gap:10px;background:linear-gradient(#07131d00,#07131db8 40%)}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 14px;touch-action:pan-x;overscroll-behavior-x:contain} .row::-webkit-scrollbar{display:none} .row>*{flex:none}
+#poses button{min-height:44px;padding:8px 16px;border-radius:22px;font-size:17px;background:#0b1119cc;color:#fff;border:1px solid #fff4} #poses button[aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+#faces{gap:10px} .face{position:relative;width:66px;text-align:center} .face>button:first-child{width:66px;height:66px;min-height:0;padding:0;border-radius:50%;overflow:hidden;background:#17384d center/cover;border:3px solid #fff3;color:var(--cream);font-size:16px} .face.here>button:first-child{border-color:#fff} .face.mine>button:first-child{border-color:var(--gold);box-shadow:0 0 0 3px #f2b84b66}
+.face span{display:block;font-size:13px;line-height:1.2;margin-top:4px;color:#fff;text-shadow:0 1px 4px #000;white-space:nowrap} .face .away{position:absolute;top:-4px;right:-6px;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;background:#0b1119;color:#fff;border:1px solid #fff6} .away svg{width:16px;height:16px}
+.face.comes>button:first-child{animation:comes 1s ease-in-out infinite alternate} @keyframes comes{to{border-color:var(--gold);opacity:.6}}
+#keys{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 22px} #keys>*{justify-self:center}
+#shot{width:78px;height:78px;min-height:0;padding:0;border-radius:50%;background:#fff;border:4px solid #0b1119;box-shadow:0 0 0 4px #fff,0 3px 18px #0009} #shot:active{background:var(--gold)}
+#last{width:60px;height:60px;min-height:0;padding:0;border-radius:14px;background:#0b1119cc center/cover;border:2px solid #fff8}
+#ask{width:60px;height:60px;min-height:0;padding:0;border-radius:50%;background:#0b1119cc;color:#fff;border:1px solid #fff6} #ask.on{background:#c8321f;animation:hears 1s ease-in-out infinite alternate} @keyframes hears{to{box-shadow:0 0 0 10px #c8321f55}}
+#write{position:absolute;inset:auto 0 calc(12px + var(--low));display:flex;gap:8px;padding:0 14px} #write input{flex:1;min-width:0;min-height:52px;border-radius:14px;border:0;padding:0 16px;background:#fff;color:#111;font-weight:400;-webkit-user-select:auto;user-select:auto} #hud.writes #foot{visibility:hidden}
+#count3{position:fixed;inset:0;z-index:3;display:grid;place-items:center;font:600 40vmin/1 Georgia,serif;color:#fff;text-shadow:0 4px 40px #000;pointer-events:none}
+#flash{position:fixed;inset:0;z-index:3;background:#fff;opacity:0;pointer-events:none} #flash.on{animation:flash .42s ease-out} @keyframes flash{from{opacity:.95}}
+#album{position:fixed;inset:0;z-index:6;background:#07131df7;display:flex;flex-direction:column;gap:12px;padding:calc(12px + var(--high)) 0 calc(16px + var(--low))} #film{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x} #film::-webkit-scrollbar{display:none} #film img{flex:none;width:100%;height:100%;object-fit:contain;scroll-snap-align:center;scroll-snap-stop:always;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default} #count{margin:0;text-align:center;color:#e9dfd2;min-height:1.4em} #album div.keys{display:flex;gap:8px;justify-content:center;padding:0 12px} #album div.keys button{padding:12px 16px;font-size:17px}
+@media (max-height:620px){#foot{gap:6px;padding-top:20px} #shot{width:64px;height:64px} .face,.face>button:first-child{width:54px} .face>button:first-child{height:54px} #last,#ask{width:52px;height:52px}}
+@media (min-aspect-ratio:1/1){#start{background-size:auto 100%} .row{justify-content:safe center}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+</style>
+<video id="glass" playsinline muted autoplay hidden></video>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="side">
+    <button id="flip" aria-label="Другая камера"><svg viewBox="0 0 28 28"><path d="M5 12a9.5 9.5 0 0 1 17-4M23 16a9.5 9.5 0 0 1-17 4M22 3v5h-5M6 25v-5h5"/></svg></button>
+    <button id="timer" aria-label="Таймер выключен"><svg viewBox="0 0 28 28"><circle cx="14" cy="15.5" r="8.5"/><path d="M14 15.5V10M11 3.5h6"/></svg></button>
+  </div>
+  <div id="foot">
+    <div id="word" aria-live="polite"><p id="line" hidden></p></div>
+    <div class="row" id="poses"></div>
+    <div class="row" id="faces"></div>
+    <div id="keys">
+      <button id="last" aria-label="Посмотреть снимки" hidden></button><i id="nolast"></i>
+      <button id="shot" aria-label="Сделать снимок"></button>
+      <button id="ask" aria-label="Сказать герою"><svg viewBox="0 0 28 28"><rect x="10.5" y="3.5" width="7" height="13" rx="3.5"/><path d="M6 13.5a8 8 0 0 0 16 0M14 21.5V25"/></svg></button>
+    </div>
+  </div>
+  <form id="write" hidden><input id="text" enterkeyhint="send" autocomplete="off" placeholder="Царь, поклонись!" aria-label="Что сказать герою"><button>Сказать</button></form>
+</div>
+<div id="count3" hidden></div>
+<div id="flash"></div>
+<div id="album" hidden>
+  <p id="count"></p>
+  <div id="film"></div>
+  <div class="keys"><button id="save">Сохранить</button><button id="every" class="quiet" hidden>Все сразу</button><button id="shut" class="quiet">Закрыть</button></div>
+</div>
+<!-- camera.js knows the evening's own buttons as well; here they stay out of sight. -->
+<div hidden><p id="tip"></p><button id="pictures"></button><button id="shots"></button><button id="keep"></button></div>
+<div id="start">
+  <h1>Ёлки-палки, царь!</h1>
+  <h2>Фотобудка</h2>
+  <p>Герои вечера приходят к вам домой, встают рядом и позируют</p>
+  <p id="why"></p>
+  <button id="go" disabled>Готовимся…</button>
+  <button id="me" class="quiet" hidden>Селфи</button>
+</div>
+<script src="ready-c95622c5.js"></script>
+<script type="module" src="booth-b0be0667.js"></script>
+</html>

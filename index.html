@@ -102,5 +102,5 @@ button{font:600 22px system-ui;border:0;border-radius:14px;padding:16px 22px;bac
 <script>window.leave = new AbortController()</script>
 <script type="module" async>import { deep } from './deep-8afb2a55.js'; window.poster = deep(document.getElementById('scene'), { signal: leave.signal })
 if (new URLSearchParams(location.search).has('poster')) { const e = document.createElement('pre'); e.style.cssText = 'position:fixed;left:8px;right:8px;top:35%;z-index:99;margin:0;padding:10px;background:#000c;color:#fff;font:13px/1.4 monospace;white-space:pre-wrap;pointer-events:none'; document.body.append(e); setInterval(() => poster.then(p => { const f = p.facts?.() || {}; e.textContent = Object.entries({ ...f, eye: f.eye?.map(x => x.toFixed(2)), slide: undefined, away: undefined, calm: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'reduced motion on' : '' }).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => k + ': ' + v).join('\n') + '\n' + navigator.userAgent }), 300) }</script>
-<script type="module" src="evening-135443e1.js"></script>
+<script type="module" src="evening-665ed522.js"></script>
 </html>
